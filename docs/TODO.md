@@ -5,7 +5,9 @@ under [`docs/TODO/`](TODO/).
 
 ## Active
 
-Nothing is planned at the moment.
+- [Deferred kinerity import](TODO/todo-deferred-kinerity-import.md): enabling
+  only sets kinerity's data aside; the admin imports or discards it later from
+  the ACP, in batches or in the background. Design waiting for approval.
 
 ## Archived Reviews
 
