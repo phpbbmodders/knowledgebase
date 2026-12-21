@@ -1,4 +1,4 @@
-# Moving from the kinerity/knowledgebase extension
+# Moving from Kailey's Knowledge Base (`kinerity/knowledgebase`)
 
 This extension can import a board's knowledge base from the
 `kinerity/knowledgebase` extension (also published as Crizz0's
@@ -6,19 +6,19 @@ This extension can import a board's knowledge base from the
 boards are handled too). Your categories, articles and permissions come
 across when you enable this extension. Nothing has to be converted by hand.
 
-This extension only reads kinerity's data; it never changes or removes
-kinerity's tables. When this extension is enabled, it copies kinerity's tables
+This extension only reads the data of Kailey's Knowledge Base; it never changes
+or removes its tables. When this extension is enabled, it copies those tables
 to working tables, `kb_kinerity_articles`, `kb_kinerity_categories` and
 `kb_kinerity_article_category`, and imports from those into its own tables
-(`pmkb_*`). kinerity stays installed until you remove it yourself (step 7).
+(`pmkb_*`). Kailey's Knowledge Base stays installed until you remove it yourself (step 7).
 
 ## Steps
 
 1. Back up the database.
 2. In the Administration Control Panel go to **Customise → Manage extensions**
-   and **Disable** `Knowledge Base` (kinerity). Do not use *Delete data*: that
-   removes kinerity's tables, and with them everything there is to import. This
-   extension refuses to enable while kinerity is still enabled and says so.
+   and **Disable** `Knowledge Base` (Kailey's). Do not use *Delete data*: that
+   removes its tables, and with them everything there is to import. This
+   extension refuses to enable while Kailey's Knowledge Base is still enabled and says so.
 3. Copy this extension to `ext/phpbbmodders/knowledgebase`.
 4. **Enable** it. The import runs while it is being enabled.
    - On a large knowledge base, use the command line. It has no page time
@@ -44,11 +44,11 @@ to working tables, `kb_kinerity_articles`, `kb_kinerity_categories` and
 6. Check your categories, articles and permissions under
    **Extensions → Knowledge Base**.
 7. Once you are happy with the result, go to **Customise → Manage extensions**
-   and use **Delete data** on `Knowledge Base` (kinerity). That removes
-   kinerity's tables, permissions, ACP modules, settings and notifications,
-   with kinerity's own tools. Then delete the `ext/kinerity/knowledgebase`
-   folder. (kinerity needs its folder for Delete data, so keep it until then.)
-   Don't enable kinerity again while this extension is enabled: both use the
+   and use **Delete data** on `Knowledge Base` (Kailey's). That removes
+   its tables, permissions, ACP modules, settings and notifications,
+   with its own tools. Then delete the `ext/kinerity/knowledgebase`
+   folder. (Kailey's Knowledge Base needs its folder for Delete data, so keep it until then.)
+   Don't enable Kailey's Knowledge Base again while this extension is enabled: both use the
    `/kb` pages.
 
 ## What is imported
@@ -61,19 +61,19 @@ to working tables, `kb_kinerity_articles`, `kb_kinerity_categories` and
   are shortened, ending in "…".
   - Approved articles are published.
   - Articles waiting for approval go to the approval queue.
-  - Articles kinerity marked as deleted or denied are kept, deactivated, so a
+  - Articles Kailey's Knowledge Base marked as deleted or denied are kept, deactivated, so a
     moderator can reactivate or delete them.
-  - An article that was in several categories goes in the one kinerity created
+  - An article that was in several categories goes in the one Kailey's Knowledge Base created
     first (the lowest category id) and is cross-listed in the others.
-  - Articles kinerity filed in no category, or only in a category that no
+  - Articles Kailey's Knowledge Base filed in no category, or only in a category that no
     longer exists, go in a new top-level category called
     "Imported articles without a category".
-- **Permissions.** kinerity's permissions applied to the whole knowledge base;
-  this extension's apply per category. Each group's and user's kinerity
+- **Permissions.** The permissions of Kailey's Knowledge Base applied to the whole knowledge base;
+  this extension's apply per category. Each group's and user's Kailey's Knowledge Base
   setting (Yes or Never, set directly or through a role) is given to them on
   every imported category:
 
-  | kinerity permission | This extension's permission |
+  | Kailey's Knowledge Base permission | This extension's permission |
   | --- | --- |
   | `u_kb_read` | Can view Knowledge Base (`u_kb_view`, board-wide) |
   | `u_kb_post` | Can add articles |
@@ -89,37 +89,37 @@ to working tables, `kb_kinerity_articles`, `kb_kinerity_categories` and
   A group or user that already has a setting for `u_kb_view` or `a_manage_kb`
   keeps it.
 
-- **The introduction text** kinerity showed above its index. This extension's
+- **The introduction text** Kailey's Knowledge Base showed above its index. This extension's
   own introduction (Extensions → Knowledge Base → Configuration) starts out
-  with kinerity's text and is switched on after an import, so visitors still
+  with that text and is switched on after an import, so visitors still
   see it. Edit it or switch it off there.
 
-## What is left of kinerity
+## What is left of Kailey's Knowledge Base
 
-Nothing of kinerity's is removed by this extension: its tables, permissions
+Nothing of Kailey's Knowledge Base is removed by this extension: its tables, permissions
 (with their settings in roles, groups and users), ACP modules, settings,
 notification types and its entry in the extensions list all stay until you
 use **Delete data** on it (step 7).
 
 A board imported by an earlier build of this extension, which still removed
-kinerity's tables and registration itself, keeps working as it is.
+its tables and registration itself, keeps working as it is.
 
 ## Not imported
 
-- Who last edited an article (kinerity's "edited by" name). The edit date is
+- Who last edited an article (the "edited by" name in Kailey's Knowledge Base). The edit date is
   kept.
 - A category's article count above 65,535, the most that column holds; the
   articles themselves are all imported.
-- kinerity's per-article BBCode, smilies and links switches: the stored text
-  already shows them the way kinerity did.
-- Old links. Articles and categories get new ids, so links to kinerity's pages
+- The per-article BBCode, smilies and links switches: the stored text
+  already shows them the way Kailey's Knowledge Base did.
+- Old links. Articles and categories get new ids, so links to the pages of Kailey's Knowledge Base
   (`/kb/viewarticle?a=…` and the like) in posts or search engines don't lead to
   the imported articles. The working tables record each article's old and new
   id (`article_id` and `kb_new_id`).
 
 ## The working tables
 
-The `kb_kinerity_*` tables hold a copy of kinerity's data as it was, plus the
+The `kb_kinerity_*` tables hold a copy of the data of Kailey's Knowledge Base as it was, plus the
 id each row was given here. Purging this extension leaves them in place, and
 enabling it again imports them again. Once you are happy with the result you
 can drop them with your database tool, for example:
@@ -134,6 +134,6 @@ DROP TABLE phpbb_kb_kinerity_article_category;
 
 ## If something goes wrong
 
-Enabling stops and reports an error rather than carrying on, and kinerity's
-own tables are never changed, so its data is still there either way. To start
+Enabling stops and reports an error rather than carrying on, and the tables of
+Kailey's Knowledge Base are never changed, so its data is still there either way. To start
 again, restore the database backup from step 1.

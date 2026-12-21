@@ -15,11 +15,11 @@ This extension is a fork of AlexSheer's `sheer/knowledgebase` (2017), which
 named its tables `kb_articles`, `kb_categories` and so on. Keeping those names
 let a board that ran Sheer's package switch over with its data left in place.
 `kinerity/knowledgebase` happens to use `kb_articles` and `kb_categories`
-too, with different columns. So enabling this extension on a kinerity board
-had to copy kinerity's tables aside and drop them first, refuse while
-kinerity was enabled, keep kinerity's migration records so that enabling
-kinerity again could not drop this extension's tables, and warn admins never
-to enable kinerity again.
+too, with different columns. So enabling this extension on a Kailey's Knowledge Base board
+had to copy Kailey's tables aside and drop them first, refuse while
+Kailey's Knowledge Base was enabled, keep Kailey's migration records so that enabling
+Kailey's Knowledge Base again could not drop this extension's tables, and warn admins never
+to enable Kailey's Knowledge Base again.
 
 ## New names
 
@@ -64,7 +64,7 @@ Two limits shaped them, both checked by `tests/kb_legacy_tables_test.php`:
 
 ## How boards get them
 
-- **New boards** get the `pmkb_*` tables from the start. kinerity's `kb_*`
+- **New boards** get the `pmkb_*` tables from the start. Kailey's `kb_*`
   tables, if any, are never touched.
 - **Boards with the old tables** (Sheer's package, or an earlier build of this
   extension) keep using the `kb_*` names through every migration, then have
@@ -76,7 +76,7 @@ The pieces:
   copy of every table's schema as the migrations up to `version_2_0_33` leave
   it (`SCHEMA`). The test rebuilds that schema from the migrations and compares.
 - Migration `legacy_tables_detect` runs before every other one. When the board
-  has this extension's `kb_articles` (one without kinerity's
+  has this extension's `kb_articles` (one without Kailey's
   `article_poster_id` column), it sets the `kb_legacy_tables` setting.
 - Every migration names its tables through `inc/migration_table_names.php`
   (`$this->kb_table('pmkb_articles')`), which gives the old name while that
@@ -116,15 +116,15 @@ Copying at the end, rather than renaming each table at the start, avoids
 renaming indexes, sequences and constraints by hand on every database: their
 names contain the table name, and phpBB finds them by those names.
 
-## kinerity
+## Kailey's Knowledge Base
 
-kinerity's tables are now only read. `kinerity_tables_set_aside` still copies
+Kailey's tables are now only read. `kinerity_tables_set_aside` still copies
 them to `kb_kinerity_*` working tables, which the import converts and marks
 row by row as before, but no longer drops them. The import no longer removes
-kinerity's permissions, ACP modules, settings, notification types or
-extensions-list entry either: the admin removes kinerity with its own
+Kailey's permissions, ACP modules, settings, notification types or
+extensions-list entry either: the admin removes Kailey's Knowledge Base with its own
 **Delete data** once the import is checked (see
-`docs/upgrading-from-kinerity.md`). Enabling still refuses while kinerity is
+`docs/upgrading-from-kinerity.md`). Enabling still refuses while Kailey's Knowledge Base is
 enabled, because both use the `/kb` web address.
 
 Moving the import itself to an ACP page is the separate

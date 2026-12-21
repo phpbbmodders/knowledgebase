@@ -1412,22 +1412,22 @@ are not static), which do not fail the run. MySQL can answer `mysqladmin ping` o
 accepts TCP connections; tests started in that gap fail to connect, so wait a few seconds more
 after a fresh container reports ready. The CI health check pings over TCP for that reason.
 
-## Importing from kinerity/knowledgebase - 11/12/2026
+## Importing from Kailey's Knowledge Base - 11/12/2026
 
 New migrations `kinerity_tables_set_aside` (which `version_1_0_0` now depends on) and
 `version_2_0_32`, with `inc/kinerity_import.php`, import a board's `kinerity/knowledgebase` data
-when this extension is enabled; see [Moving from kinerity/knowledgebase](upgrading-from-kinerity.md).
+when this extension is enabled; see [Moving from Kailey's Knowledge Base](upgrading-from-kinerity.md).
 
 **PHPUnit.** `tests/kb_kinerity_import_test.php` builds this extension's real tables from every
 migration's `update_schema()`, so a column the import writes that a later migration removed fails
-the test (it caught `bbcode_bitfield`, dropped by `version_1_0_3`). It covers moving kinerity's
-tables aside and retrying that, kinerity 1.0.x without `article_edit_name`, the category tree,
+the test (it caught `bbcode_bitfield`, dropped by `version_1_0_3`). It covers moving Kailey's
+tables aside and retrying that, Kailey's Knowledge Base 1.0.x without `article_edit_name`, the category tree,
 plain-text details (including an emoji phpBB stored as an entity, which MySQL's utf8 tables cannot
 hold raw), each article state, the lowest category as primary and the rest cross-listed, articles
 in no category or only a deleted one, counters, permissions per group and user on every category,
-the board-wide read and admin permissions, kinerity's settings, notification types and extension
+the board-wide read and admin permissions, Kailey's settings, notification types and extension
 entry removed, an import stopped part way, two requests converting the same batch at once, a purge
-followed by a second import, a board that never ran kinerity, and a board that already has
+followed by a second import, a board that never ran Kailey's Knowledge Base, and a board that already has
 categories. It runs on SQLite, MySQL and PostgreSQL, and on PostgreSQL also with a sequence made the
 phpBB 3.3 way, which phpBB 4.0's tools leave behind when the table is dropped (without dropping it
 too, this extension's table of the same name cannot be created). The full suite, 559 tests, passes on
@@ -1437,8 +1437,8 @@ phpBB 3.3.x and master with the MySQL 8.0 and PostgreSQL 16 fixtures, none skipp
 `kinerity-33-mssql.yml` and their `-switch` configs, and `bin/seed-kinerity-fixtures.php`: 2,000
 categories up to five levels deep and 50,000 articles (about 40,000 approved, 4,000 waiting, 3,000
 deleted and 3,000 denied; 14,000 in two to four categories; about 1,000 in no category or only a
-deleted one; 70,000 category links), plus kinerity's own roles, a group and two members with
-permissions of their own, and a kinerity notification. kinerity was enabled in the ACP (it cannot be
+deleted one; 70,000 category links), plus Kailey's own roles, a group and two members with
+permissions of their own, and a Kailey's Knowledge Base notification. Kailey's Knowledge Base was enabled in the ACP (it cannot be
 enabled from phpBB's command line; see below), seeded, disabled, and this extension enabled.
 `tests/board/kinerity_import_check.php` then compared every backup row with what was imported.
 
@@ -1451,10 +1451,10 @@ enabled from phpBB's command line; see below), seeded, disabled, and this extens
 | 4.0 | PostgreSQL 16 | ACP | 50,000 | 278 s, 2 attempts | all 35 checks pass |
 
 `tests/browser/kb_kinerity_import.js` (14 checks, ids from `kb_kinerity_import_ids.php`) passed on a
-phpBB 3.3 PostgreSQL board: guests refused as kinerity refused them, a member sees the imported
+phpBB 3.3 PostgreSQL board: guests refused as Kailey's Knowledge Base refused them, a member sees the imported
 articles and sections, BBCode formatted, special characters shown once, a cross-listed article in its
 second category, a deactivated article hidden, waiting articles in the queue as New, the ACP pages,
-no kinerity module left, and search after building the index.
+no Kailey's Knowledge Base module left, and search after building the index.
 
 **Found and fixed on the way.**
 - phpBB's ACP enables an extension in one page load (`meta_refresh()` only sets a template value;
@@ -1470,22 +1470,22 @@ no kinerity module left, and search after building the index.
   (`version_2_0_30`'s option id, `version_2_0_31`'s index name on phpBB 3.3); fixed separately with
   `tests/kb_options_id_migration_test.php`.
 
-**kinerity itself**, as found by the fixture (not changed here): its first migration reads the
+**Kailey's Knowledge Base itself**, as found by the fixture (not changed here): its first migration reads the
 current user's name, so it cannot be enabled from phpBB's command line; on PostgreSQL it inserts its
 sample category and article with id 1 without moving the sequences on, so the next insert fails; its
 article list loads every article at once and runs out of memory with tens of thousands; and it stops
 with an error on an article with no category. `SEED_KINERITY_LEFTOVERS=0` leaves those articles out
-for boards meant to be viewed in kinerity.
+for boards meant to be viewed in Kailey's Knowledge Base.
 
-**MSSQL.** kinerity cannot be installed on MSSQL: its first migration inserts its sample category
-with a fixed id, which MSSQL refuses for an identity column. So no board can bring kinerity data from
+**MSSQL.** Kailey's Knowledge Base cannot be installed on MSSQL: its first migration inserts its sample category
+with a fixed id, which MSSQL refuses for an identity column. So no board can bring Kailey's Knowledge Base data from
 MSSQL, and there is no MSSQL row above. Trying it showed that this extension cannot be enabled on a
 new MSSQL board either: `version_1_0_0` stops on its own fixed-id permission options in the same way,
 and, with that worked around, on a later step that compares an `ntext` column with a number. That
 is a separate piece of work, not part of this change.
 
-**Not covered.** Boards upgraded from phpBB 3.3 to 4.0 with kinerity data (the sequence case is
-covered by PHPUnit only); a custom style; kinerity versions before 1.2.1 on a board (1.0.x's missing
+**Not covered.** Boards upgraded from phpBB 3.3 to 4.0 with Kailey's Knowledge Base data (the sequence case is
+covered by PHPUnit only); a custom style; Kailey's Knowledge Base versions before 1.2.1 on a board (1.0.x's missing
 column is covered by PHPUnit only); MariaDB.
 
 ## Introduction text on the index - 11/12/2026
@@ -1494,19 +1494,19 @@ column is covered by PHPUnit only); MariaDB.
 hierarchical index and on the flat index (all categories). It is set on the ACP configuration page:
 a switch, the text, and whether it is Markdown; BBCode, smilies and links work as in an article,
 through the same `article_text` service. Migration `version_2_0_33` adds it switched off, holding
-the text kinerity/knowledgebase showed, and switches it on on a board imported from kinerity.
+the text Kailey's Knowledge Base showed, and switches it on on a board imported from it.
 
 `tests/kb_intro_test.php` covers the stored default text, nothing shown while switched off or empty,
-saving BBCode and Markdown, emptying it, and the migration's steps and its kinerity check.
+saving BBCode and Markdown, emptying it, and the migration's steps and its Kailey's Knowledge Base check.
 
-Claude ran the migration on the phpBB 3.3 PostgreSQL board imported from kinerity: it came up
-switched on with kinerity's text, in the same place as on the kinerity board beside it. In the ACP,
+Claude ran the migration on the phpBB 3.3 PostgreSQL board imported from Kailey's Knowledge Base: it came up
+switched on with Kailey's text, in the same place as on the Kailey's Knowledge Base board beside it. In the ACP,
 the text was saved as BBCode (bold, a link, a smiley, `&` and quotes) and came back unchanged in the
 editor, then as Markdown (bold, a link, inline code); both displayed formatted on the flat index. It
 also showed on the hierarchical index, and nothing showed once it was switched off.
 
-Not covered: a board that never ran kinerity in a browser (the migration's off-by-default path is
-covered by PHPUnit), and other languages (the default text is English, as kinerity's was).
+Not covered: a board that never ran Kailey's Knowledge Base in a browser (the migration's off-by-default path is
+covered by PHPUnit), and other languages (the default text is English, as Kailey's was).
 
 ## Enabling on MSSQL - 11/12/2026
 
@@ -1694,21 +1694,21 @@ alone, EPV on both branches and phpcs, and `kb_form_access.js` (10 of 10) and `k
 
 The 17 tables are now named `pmkb_*` (see the
 [plan](TODO/todo-extension-table-names.md)). Boards with the old `kb_*` tables have them moved by
-the new migrations `legacy_tables_detect` and `legacy_tables_moved`, and kinerity's tables are only
+the new migrations `legacy_tables_detect` and `legacy_tables_moved`, and Kailey's tables are only
 read: `kinerity_tables_set_aside` copies them without dropping them, and the import no longer removes
-kinerity's permissions, modules, settings, notification types or extension entry.
+Kailey's permissions, modules, settings, notification types or extension entry.
 
 **PHPUnit.** `tests/kb_legacy_tables_test.php` checks that the frozen schema in
 `inc/legacy_tables.php` is what the migrations build (`tests/legacy_schema_builder.php` replays
 them), that every table has an old name, a new name and a `config/tables.yml` parameter, the name
 lengths, that phpBB 4.0's short table names (index prefixes) are unique, and which boards count as
-having the old tables (kinerity's `kb_articles` does not). On SQLite, MySQL and PostgreSQL it moves
+having the old tables (Kailey's `kb_articles` does not). On SQLite, MySQL and PostgreSQL it moves
 all 17 tables with rows and gaps in the ids, checks the ids are kept, that the next new id follows
 them, and that MySQL's FULLTEXT and PostgreSQL's GIN search indexes are re-created, and finishes a
 move cut off part-way without losing or doubling rows. One test runs the migration step through
 phpBB's own migrator the way enabling does; it fails on a version that wrapped the step in an
-`if` (see below). The other tests were changed to the new names, and the kinerity import tests to
-kinerity being left alone. Claude ran the suite on phpBB 3.3.x and master with the MySQL and
+`if` (see below). The other tests were changed to the new names, and the Kailey's Knowledge Base import tests to
+Kailey's Knowledge Base being left alone. Claude ran the suite on phpBB 3.3.x and master with the MySQL and
 PostgreSQL fixtures (604 tests): the only errors are the SQLite "database is locked" ones `main`
 also has on this machine (3 on 3.3, 14 on master), none in the new tests.
 
@@ -1720,19 +1720,19 @@ also has on this machine (3 on 3.3, 14 on master), none in the new tests.
   content under every new name, no `kb_*` table and no `kb_legacy_tables` setting left. Then
   phpbb-test-board's feature check (a category and an article added, so new ids must follow the
   copied ones; disable, purge and enable).
-- `kinerity_import_upgrade.sh` enables kinerity/knowledgebase 1.2.1 as the founder
-  (`enable_kinerity.php`, since kinerity cannot be enabled from the CLI), seeds 200 categories and
+- `kinerity_import_upgrade.sh` enables Kailey's Knowledge Base (`kinerity/knowledgebase`) 1.2.1 as the founder
+  (`enable_kinerity.php`, since Kailey's Knowledge Base cannot be enabled from the CLI), seeds 200 categories and
   3,000 articles, switches to this extension, runs `kinerity_import_check.php` (every row compared,
-  kinerity still installed with its tables and row counts), purges kinerity with its own Delete
+  Kailey's Knowledge Base still installed with its tables and row counts), purges Kailey's Knowledge Base with its own Delete
   data (which must leave the `pmkb_*` tables alone), then the feature check.
 
 | Check | phpBB 3.3.20 | phpBB 4.0.0-a3-dev |
 | --- | --- | --- |
 | Fresh install, feature check (`db-matrix.sh`) | SQLite, MySQL, MariaDB, PostgreSQL, MSSQL: 14/14 | same: 14/14 |
 | Upgrade from `kb_*` tables (17 tables, 7,778 rows) | all five: passed | all five: passed |
-| Move from kinerity (enabled in 5-11 s) | SQLite, MySQL, MariaDB, PostgreSQL: passed | MySQL, MariaDB, PostgreSQL: passed |
+| Move from Kailey's Knowledge Base (enabled in 5-11 s) | SQLite, MySQL, MariaDB, PostgreSQL: passed | MySQL, MariaDB, PostgreSQL: passed |
 
-kinerity cannot be installed on MSSQL, nor enabled on phpBB 4.0 with SQLite ("database is locked"
+Kailey's Knowledge Base cannot be installed on MSSQL, nor enabled on phpBB 4.0 with SQLite ("database is locked"
 in its own migration), so those boards cannot exist.
 
 **Found on the boards and fixed:**
@@ -1748,6 +1748,6 @@ in its own migration), so those boards cannot exist.
   turns off the URL rewriting the fixtures switch on while it runs on phpBB 3.3, since PHP's built-in
   server cannot rewrite (its forms posted to the board index).
 
-**Not covered.** Boards upgraded from phpBB 3.3 to 4.0 between the steps; kinerity versions before
+**Not covered.** Boards upgraded from phpBB 3.3 to 4.0 between the steps; Kailey's Knowledge Base versions before
 1.2.1 on a board; a board running Sheer's own package (only the `main` build was upgraded here,
 which uses the same `kb_*` tables; Sheer's package installs only on MySQL and MariaDB).
