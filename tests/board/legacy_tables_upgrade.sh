@@ -177,12 +177,13 @@ for branch in "${branch_list[@]}"; do
 		write_config "$new_config" "$root" "$branch" "$database" "$port" "$NEW_CHECKOUT" ""
 		: > "$log"
 		# On MSSQL boards seed-forum runs PHP in a container that sees only the
-		# board's folder, so the snapshot script goes there
+		# board's folder, so the snapshot script goes there. It is copied after
+		# --reset, which refuses a folder that holds anything but phpBB.
 		snapshot="$root/kb_table_snapshot.php"
-		cp "$NEW_CHECKOUT/tests/board/table_snapshot.php" "$snapshot"
 		result="passed"
 		echo "== $name: board with the old build, seeded (log: $log)"
-		if ! python3 "$SEED_FORUM/bin/seed-forum.py" --config "$old_config" --reset >> "$log" 2>&1; then
+		if ! python3 "$SEED_FORUM/bin/seed-forum.py" --config "$old_config" --reset >> "$log" 2>&1 \
+				|| ! cp "$NEW_CHECKOUT/tests/board/table_snapshot.php" "$snapshot" 2>> "$log"; then
 			tail -15 "$log" | sed 's/^/   /'
 			result="BUILD FAILED"
 		elif ! python3 "$SEED_FORUM/bin/board-php.py" "$root" "$snapshot" "$root" > "$before" 2>> "$log"; then

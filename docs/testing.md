@@ -1751,3 +1751,23 @@ in its own migration), so those boards cannot exist.
 **Not covered.** Boards upgraded from phpBB 3.3 to 4.0 between the steps; Kailey's Knowledge Base versions before
 1.2.1 on a board; a board running Sheer's own package (only the `main` build was upgraded here,
 which uses the same `kb_*` tables; Sheer's package installs only on MySQL and MariaDB).
+
+## Message when Kailey's Knowledge Base is still enabled - 12/21/2026
+
+Enabling this extension while Kailey's Knowledge Base (`kinerity/knowledgebase`) is enabled is
+refused with `INSTALL_FAILED_KINERITY_ENABLED`. Since the move to `pmkb_*` tables the two only share
+the `/kb` pages, so the message no longer says they use the same table names; it names Kailey's
+Knowledge Base, the `/kb` pages, and says its tables are left as they are.
+
+`tests/board/kinerity_import_upgrade.sh` now checks this on every board: with Kailey's extension
+still enabled, `bin/phpbbcli.php extension:enable phpbbmodders/knowledgebase` must fail with the new
+message, before the import runs as before. Claude ran it on phpBB 3.3.20 (SQLite, MySQL, MariaDB,
+PostgreSQL) and 4.0.0-a3-dev (MySQL, MariaDB, PostgreSQL): refused with the new message, then the
+import check, Kailey's own Delete data and the feature check all passed. `legacy_tables_upgrade.sh`
+passed again on all ten boards.
+
+Both scripts copied a helper into the board folder before seed-forum's `--reset`, which refuses a
+folder holding anything but phpBB, so they only worked on boards left from an earlier run. The
+helpers are now copied after the reset; both runs above started from empty folders. The 4.0 boards
+needed a seed-forum fix as well: phpBB removed its bundled `composer.phar` on 12/19/2026, and
+seed-forum now builds `master` with phpBB's `composer` wrapper instead.
