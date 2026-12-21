@@ -15,7 +15,7 @@ require_once dirname(__DIR__) . '/migrations/version_1_0_3.php';
 
 /**
  * Migration 1.0.3 replaces the word-match table's unique key on MySQL. The key is named
- * un_mtch on phpBB 3.3 and kbsrcwrdmt_un_mtch on phpBB 4.0, and dropping the wrong name
+ * un_mtch on phpBB 3.3 and pmkbwrdmtc_un_mtch on phpBB 4.0, and dropping the wrong name
  * stopped the extension from being enabled on 4.0 with MySQL.
  */
 class kb_search_key_migration_test extends \PHPUnit\Framework\TestCase
@@ -54,7 +54,7 @@ class kb_search_key_migration_test extends \PHPUnit\Framework\TestCase
 	{
 		$queries = $this->run_add_key($indexes);
 
-		$this->assertSame('SHOW INDEX FROM phpbb_kb_src_wrdmtch', $queries[0]);
+		$this->assertSame('SHOW INDEX FROM phpbb_pmkb_wordmatch', $queries[0]);
 		$this->assertSame($expected_sql, $queries[1]);
 		$this->assertCount(2, $queries);
 	}
@@ -66,10 +66,10 @@ class kb_search_key_migration_test extends \PHPUnit\Framework\TestCase
 		$named = fn(string $name) => array_map(fn($c) => [$name, 0, $c], $old_columns);
 
 		return [
-			'phpBB 3.3: un_mtch'                  => [array_merge([['PRIMARY', 0, 'article_id']], $named('un_mtch'), $other), 'ALTER TABLE phpbb_kb_src_wrdmtch DROP INDEX un_mtch, ' . self::NEW_KEY],
-			'phpBB 4.0: kbsrcwrdmt_un_mtch'       => [array_merge($named('kbsrcwrdmt_un_mtch'), [['kbsrcwrdmt_word_id', 1, 'word_id']]), 'ALTER TABLE phpbb_kb_src_wrdmtch DROP INDEX kbsrcwrdmt_un_mtch, ' . self::NEW_KEY],
-			'no old key at all'                   => [$other, 'ALTER TABLE phpbb_kb_src_wrdmtch ' . self::NEW_KEY],
-			'an unrelated unique key is left'     => [array_merge($named('un_mtch'), [['un_other', 0, 'author_id']]), 'ALTER TABLE phpbb_kb_src_wrdmtch DROP INDEX un_mtch, ' . self::NEW_KEY],
+			'phpBB 3.3: un_mtch'                  => [array_merge([['PRIMARY', 0, 'article_id']], $named('un_mtch'), $other), 'ALTER TABLE phpbb_pmkb_wordmatch DROP INDEX un_mtch, ' . self::NEW_KEY],
+			'phpBB 4.0: pmkbwrdmtc_un_mtch'       => [array_merge($named('pmkbwrdmtc_un_mtch'), [['pmkbwrdmtc_word_id', 1, 'word_id']]), 'ALTER TABLE phpbb_pmkb_wordmatch DROP INDEX pmkbwrdmtc_un_mtch, ' . self::NEW_KEY],
+			'no old key at all'                   => [$other, 'ALTER TABLE phpbb_pmkb_wordmatch ' . self::NEW_KEY],
+			'an unrelated unique key is left'     => [array_merge($named('un_mtch'), [['un_other', 0, 'author_id']]), 'ALTER TABLE phpbb_pmkb_wordmatch DROP INDEX un_mtch, ' . self::NEW_KEY],
 		];
 	}
 
@@ -79,7 +79,7 @@ class kb_search_key_migration_test extends \PHPUnit\Framework\TestCase
 		{
 			$queries = $this->run_add_key([], $layer);
 
-			$this->assertSame(['DROP INDEX IF EXISTS un_mtch', 'CREATE UNIQUE INDEX un_mtch ON phpbb_kb_src_wrdmtch (article_id, word_id, title_match, descr_match)'], $queries, $layer);
+			$this->assertSame(['DROP INDEX IF EXISTS un_mtch', 'CREATE UNIQUE INDEX un_mtch ON phpbb_pmkb_wordmatch (article_id, word_id, title_match, descr_match)'], $queries, $layer);
 		}
 	}
 }

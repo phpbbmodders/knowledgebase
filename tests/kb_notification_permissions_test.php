@@ -26,10 +26,10 @@ class kb_notification_permissions_test extends \PHPUnit\Framework\TestCase
 		$pdo = new \PDO('sqlite::memory:');
 		$pdo->exec('CREATE TABLE options (auth_option_id INTEGER, auth_option TEXT, is_local INTEGER)');
 		$pdo->exec("INSERT INTO options VALUES (1, 'kb_m_approve', 1), (2, 'kb_u_add', 1)");
-		$pdo->exec('CREATE TABLE kb_users (user_id INTEGER, auth_option_id INTEGER, category_id INTEGER, auth_setting INTEGER)');
-		$pdo->exec('INSERT INTO kb_users VALUES (2, 2, 1, 0)');
-		$pdo->exec('CREATE TABLE kb_groups (group_id INTEGER, auth_option_id INTEGER, category_id INTEGER, auth_setting INTEGER)');
-		$pdo->exec('INSERT INTO kb_groups VALUES (1, 1, 1, 1)');
+		$pdo->exec('CREATE TABLE pmkb_users (user_id INTEGER, auth_option_id INTEGER, category_id INTEGER, auth_setting INTEGER)');
+		$pdo->exec('INSERT INTO pmkb_users VALUES (2, 2, 1, 0)');
+		$pdo->exec('CREATE TABLE pmkb_groups (group_id INTEGER, auth_option_id INTEGER, category_id INTEGER, auth_setting INTEGER)');
+		$pdo->exec('INSERT INTO pmkb_groups VALUES (1, 1, 1, 1)');
 		$pdo->exec('CREATE TABLE ' . USER_GROUP_TABLE . ' (user_id INTEGER, group_id INTEGER, user_pending INTEGER)');
 		$pdo->exec('INSERT INTO ' . USER_GROUP_TABLE . ' VALUES (2, 1, 0)');
 		$db = $this->createMock(\phpbb\db\driver\driver_interface::class);
@@ -43,11 +43,11 @@ class kb_notification_permissions_test extends \PHPUnit\Framework\TestCase
 		$user->data = ['user_id' => 2, 'user_type' => 0];
 		$property = new \ReflectionProperty($class, 'user');
 		$property->setValue($notification, $user);
-		$notification->set_tables('options', 'kb_users', 'kb_groups');
+		$notification->set_tables('options', 'pmkb_users', 'pmkb_groups');
 		$this->assertSame([2], array_map('intval', $notification->check_permission('kb_m_approve', 1)));
-		$pdo->exec('INSERT INTO kb_users VALUES (2, 1, 2, 0)');
+		$pdo->exec('INSERT INTO pmkb_users VALUES (2, 1, 2, 0)');
 		$this->assertSame([2], array_map('intval', $notification->check_permission('kb_m_approve', 1)));
-		$pdo->exec('INSERT INTO kb_users VALUES (2, 1, 1, 0)');
+		$pdo->exec('INSERT INTO pmkb_users VALUES (2, 1, 1, 0)');
 		$this->assertSame([], $notification->check_permission('kb_m_approve', 1));
 	}
 

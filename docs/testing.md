@@ -1689,3 +1689,65 @@ checks that an object in the old setting is never created. Claude ran the PHPUni
 alone, EPV on both branches and phpcs, and `kb_form_access.js` (10 of 10) and `kb_page_sweep.js`
 (27 of 27) on phpBB 3.3.19 and 4.0.0-a3-dev SQLite boards.
 
+
+## Extension-specific table names - 12/21/2026
+
+The 17 tables are now named `pmkb_*` (see the
+[plan](TODO/todo-extension-table-names.md)). Boards with the old `kb_*` tables have them moved by
+the new migrations `legacy_tables_detect` and `legacy_tables_moved`, and kinerity's tables are only
+read: `kinerity_tables_set_aside` copies them without dropping them, and the import no longer removes
+kinerity's permissions, modules, settings, notification types or extension entry.
+
+**PHPUnit.** `tests/kb_legacy_tables_test.php` checks that the frozen schema in
+`inc/legacy_tables.php` is what the migrations build (`tests/legacy_schema_builder.php` replays
+them), that every table has an old name, a new name and a `config/tables.yml` parameter, the name
+lengths, that phpBB 4.0's short table names (index prefixes) are unique, and which boards count as
+having the old tables (kinerity's `kb_articles` does not). On SQLite, MySQL and PostgreSQL it moves
+all 17 tables with rows and gaps in the ids, checks the ids are kept, that the next new id follows
+them, and that MySQL's FULLTEXT and PostgreSQL's GIN search indexes are re-created, and finishes a
+move cut off part-way without losing or doubling rows. One test runs the migration step through
+phpBB's own migrator the way enabling does; it fails on a version that wrapped the step in an
+`if` (see below). The other tests were changed to the new names, and the kinerity import tests to
+kinerity being left alone. Claude ran the suite on phpBB 3.3.x and master with the MySQL and
+PostgreSQL fixtures (604 tests): the only errors are the SQLite "database is locked" ones `main`
+also has on this machine (3 on 3.3, 14 on master), none in the new tests.
+
+**Boards.** Two scripts in `tests/board/` repeat the upgrades on disposable seed-forum boards:
+
+- `legacy_tables_upgrade.sh` installs an older build (here `main` at c37dada) with seed-forum's
+  Knowledge Base fixtures, fingerprints every table (`table_snapshot.php`), switches to this
+  checkout the way an admin does (disable, replace files, enable), and compares: same rows and
+  content under every new name, no `kb_*` table and no `kb_legacy_tables` setting left. Then
+  phpbb-test-board's feature check (a category and an article added, so new ids must follow the
+  copied ones; disable, purge and enable).
+- `kinerity_import_upgrade.sh` enables kinerity/knowledgebase 1.2.1 as the founder
+  (`enable_kinerity.php`, since kinerity cannot be enabled from the CLI), seeds 200 categories and
+  3,000 articles, switches to this extension, runs `kinerity_import_check.php` (every row compared,
+  kinerity still installed with its tables and row counts), purges kinerity with its own Delete
+  data (which must leave the `pmkb_*` tables alone), then the feature check.
+
+| Check | phpBB 3.3.20 | phpBB 4.0.0-a3-dev |
+| --- | --- | --- |
+| Fresh install, feature check (`db-matrix.sh`) | SQLite, MySQL, MariaDB, PostgreSQL, MSSQL: 14/14 | same: 14/14 |
+| Upgrade from `kb_*` tables (17 tables, 7,778 rows) | all five: passed | all five: passed |
+| Move from kinerity (enabled in 5-11 s) | SQLite, MySQL, MariaDB, PostgreSQL: passed | MySQL, MariaDB, PostgreSQL: passed |
+
+kinerity cannot be installed on MSSQL, nor enabled on phpBB 4.0 with SQLite ("database is locked"
+in its own migration), so those boards cannot exist.
+
+**Found on the boards and fixed:**
+
+- The move first sat inside an `if` step. phpBB's migrator does not pass an `if` step's saved state
+  back to it, so the move redid its first table on every step and never finished. It is now a plain
+  step that checks the setting itself.
+- On phpBB 4.0 with SQLite, dropping an old table failed with "database is locked": the database
+  tools use a second connection, and a read on phpBB's connection kept the file locked after its
+  result was freed. On 4.0 every query of the move now uses the tools' connection. A board stopped
+  half-way by the first problem then finished the move when enabled again, every table intact.
+- In phpbb-test-board, the Knowledge Base check now reads the table names from the extension, and
+  turns off the URL rewriting the fixtures switch on while it runs on phpBB 3.3, since PHP's built-in
+  server cannot rewrite (its forms posted to the board index).
+
+**Not covered.** Boards upgraded from phpBB 3.3 to 4.0 between the steps; kinerity versions before
+1.2.1 on a board; a board running Sheer's own package (only the `main` build was upgraded here,
+which uses the same `kb_*` tables; Sheer's package installs only on MySQL and MariaDB).

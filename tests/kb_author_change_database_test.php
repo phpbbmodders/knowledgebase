@@ -20,7 +20,7 @@ class kb_author_change_database_test extends \PHPUnit\Framework\TestCase
 		$db = $engine === 'mysql' ? new \phpbb\db\driver\mysqli() : new \phpbb\db\driver\postgres();
 		$db->sql_connect('127.0.0.1', $engine === 'mysql' ? 'root' : 'postgres', '', 'kb_fixture', (int) $port);
 		$prefix = 'kb_author_test_';
-		$tables = ['articles', 'coauthors', 'drafts', 'results', 'kb_options', 'kb_users', 'kb_groups'];
+		$tables = ['articles', 'coauthors', 'drafts', 'results', 'pmkb_options', 'pmkb_users', 'pmkb_groups'];
 		try
 		{
 			foreach ($tables as $name) $db->sql_query('DROP TABLE IF EXISTS ' . $prefix . $name);
@@ -54,24 +54,24 @@ class kb_author_change_database_test extends \PHPUnit\Framework\TestCase
 
 			// Run the permission migration on an existing options table, twice.
 			$identity = $engine === 'mysql' ? 'INTEGER AUTO_INCREMENT' : 'SERIAL';
-			$db->sql_query('CREATE TABLE ' . $prefix . 'kb_options (auth_option_id ' . $identity . ' PRIMARY KEY, auth_option VARCHAR(50) UNIQUE, is_global INTEGER, is_local INTEGER)');
-			foreach (['kb_users', 'kb_groups'] as $table)
+			$db->sql_query('CREATE TABLE ' . $prefix . 'pmkb_options (auth_option_id ' . $identity . ' PRIMARY KEY, auth_option VARCHAR(50) UNIQUE, is_global INTEGER, is_local INTEGER)');
+			foreach (['pmkb_users', 'pmkb_groups'] as $table)
 			{
 				$db->sql_query('CREATE TABLE ' . $prefix . $table . ' (auth_option_id INTEGER)');
 			}
-			$db->sql_query("INSERT INTO " . $prefix . "kb_options (auth_option, is_global, is_local) VALUES ('kb_m_edit', 0, 1)");
+			$db->sql_query("INSERT INTO " . $prefix . "pmkb_options (auth_option, is_global, is_local) VALUES ('kb_m_edit', 0, 1)");
 			$tools = $this->createMock(\phpbb\db\tools\tools_interface::class);
 			$migration = new \phpbbmodders\knowledgebase\migrations\version_2_0_30(new \phpbb\config\config([]), $db, $tools, '', 'php', $prefix, []);
 			$migration->add_permission();
 			$migration->add_permission();
-			$result = $db->sql_query("SELECT auth_option_id FROM " . $prefix . "kb_options WHERE auth_option='kb_m_change_author'");
+			$result = $db->sql_query("SELECT auth_option_id FROM " . $prefix . "pmkb_options WHERE auth_option='kb_m_change_author'");
 			$id = (int) $db->sql_fetchfield('auth_option_id');
 			$db->sql_freeresult($result);
 			$this->assertGreaterThan(0, $id);
-			foreach (['kb_users', 'kb_groups'] as $table) $db->sql_query('INSERT INTO ' . $prefix . $table . ' VALUES (' . $id . ')');
+			foreach (['pmkb_users', 'pmkb_groups'] as $table) $db->sql_query('INSERT INTO ' . $prefix . $table . ' VALUES (' . $id . ')');
 			$migration->remove_permission();
 			$migration->remove_permission();
-			$result = $db->sql_query('SELECT auth_option FROM ' . $prefix . 'kb_options');
+			$result = $db->sql_query('SELECT auth_option FROM ' . $prefix . 'pmkb_options');
 			$this->assertSame('kb_m_edit', $db->sql_fetchfield('auth_option'));
 			$db->sql_freeresult($result);
 		}

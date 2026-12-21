@@ -44,7 +44,7 @@ class version_2_0_12 extends \phpbb\db\migration\migration
 	{
 		return [
 			// No new config - the draft status (functions_kb::STATUS_DRAFT)
-			// reuses the existing kb_articles.status column.
+			// reuses the existing pmkb_articles.status column.
 			['config.update', ['kb_version', '2.0.12']],
 		];
 	}

@@ -14,6 +14,8 @@ namespace phpbbmodders\knowledgebase\migrations;
 
 class version_1_0_5 extends \phpbb\db\migration\migration
 {
+	use \phpbbmodders\knowledgebase\inc\migration_table_names;
+
 	public static function depends_on()
 	{
 		return ['\phpbbmodders\knowledgebase\migrations\version_1_0_4'];
@@ -56,7 +58,7 @@ class version_1_0_5 extends \phpbb\db\migration\migration
 	{
 		// A string: config_value is a text column, which MSSQL will not
 		// compare with or fill from a number
-		$sql = 'INSERT INTO ' . $this->table_prefix . 'kb_config ' . $this->db->sql_build_array('INSERT', [
+		$sql = 'INSERT INTO ' . $this->kb_table('pmkb_config') . ' ' . $this->db->sql_build_array('INSERT', [
 			'config_name'  => 'sort_type',
 			'config_value' => '0',
 		]);

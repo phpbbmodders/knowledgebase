@@ -14,6 +14,8 @@ namespace phpbbmodders\knowledgebase\migrations;
 
 class version_1_0_2 extends \phpbb\db\migration\migration
 {
+	use \phpbbmodders\knowledgebase\inc\migration_table_names;
+
 	public static function depends_on()
 	{
 		return ['\phpbbmodders\knowledgebase\migrations\version_1_0_1'];
@@ -36,7 +38,7 @@ class version_1_0_2 extends \phpbb\db\migration\migration
 	{
 		return [
 			'add_columns' => [
-				$this->table_prefix . 'kb_articles' => [
+				$this->kb_table('pmkb_articles') => [
 					'display_order' => ['UINT', 0],
 				],
 			],
@@ -47,7 +49,7 @@ class version_1_0_2 extends \phpbb\db\migration\migration
 	{
 		return [
 			'drop_columns' => [
-				$this->table_prefix . 'kb_articles' => [
+				$this->kb_table('pmkb_articles') => [
 					'display_order',
 				],
 			],
@@ -72,7 +74,7 @@ class version_1_0_2 extends \phpbb\db\migration\migration
 	public function set_display_order()
 	{
 		$sql = 'SELECT a.article_id, a.article_category_id
-			FROM ' . $this->table_prefix . 'kb_articles a, ' . $this->table_prefix . 'kb_categories c
+			FROM ' . $this->kb_table('pmkb_articles') . ' a, ' . $this->kb_table('pmkb_categories') . ' c
 			WHERE a.article_category_id = c.category_id
 			ORDER BY a.article_category_id ASC, a.article_id ASC';
 		$result = $this->db->sql_query($sql);
@@ -93,7 +95,7 @@ class version_1_0_2 extends \phpbb\db\migration\migration
 				$cases .= ' WHEN ' . $article_id . ' THEN ' . $order;
 			}
 
-			$sql = 'UPDATE ' . $this->table_prefix . 'kb_articles
+			$sql = 'UPDATE ' . $this->kb_table('pmkb_articles') . '
 				SET display_order = CASE article_id' . $cases . ' END
 				WHERE ' . $this->db->sql_in_set('article_id', array_keys($batch));
 			$this->db->sql_query($sql);

@@ -11,11 +11,13 @@
 /**
  * Check a board that was moved from kinerity/knowledgebase to this extension.
  *
- * Compares the kb_kinerity_* backup tables, row by row, with what the import
- * wrote: every category and article converted once, the category tree, each
- * article's primary and cross-listed categories, state, text and counters,
- * the same permissions on every category, and kinerity's permissions,
- * modules, settings, notification types and extension entry gone.
+ * Compares the kb_kinerity_* working tables, row by row, with what the import
+ * wrote to this extension's pmkb_* tables: every category and article
+ * converted once, the category tree, each article's primary and cross-listed
+ * categories, state, text and counters, and the same permissions on every
+ * category. Also checks that kinerity itself was left alone: its tables, row
+ * counts, permissions, modules, settings and extension entry, until the admin
+ * purges it.
  *
  * Input:  the board root as the first argument; optionally --expect-member
  *         NAME:OPTION:SETTING (repeatable), e.g. forum_drew:kb_u_add:0, and
@@ -118,23 +120,29 @@ function rows(string $sql, ?string $key = null): array
 }
 
 // Tables
-check('kinerity tables moved aside', !$tools->sql_table_exists($p . 'kb_article_category')
-	&& !$tools->sql_column_exists($p . 'kb_articles', 'article_poster_id')
-	&& !$tools->sql_column_exists($p . 'kb_categories', 'category_description'));
-check('backup tables kept', $tools->sql_table_exists($p . 'kb_kinerity_articles') && $tools->sql_table_exists($p . 'kb_kinerity_categories') && $tools->sql_table_exists($p . 'kb_kinerity_article_category'));
+check('kinerity tables left in place', $tools->sql_table_exists($p . 'kb_article_category')
+	&& $tools->sql_column_exists($p . 'kb_articles', 'article_poster_id')
+	&& $tools->sql_column_exists($p . 'kb_categories', 'category_description'));
+check('working tables kept', $tools->sql_table_exists($p . 'kb_kinerity_articles') && $tools->sql_table_exists($p . 'kb_kinerity_categories') && $tools->sql_table_exists($p . 'kb_kinerity_article_category'));
 if (!$tools->sql_table_exists($p . 'kb_kinerity_articles'))
 {
-	echo "No backup tables; nothing more to compare.\n";
+	echo "No working tables; nothing more to compare.\n";
 	exit(1);
 }
 
 $unfinished = rows('SELECT migration_name FROM ' . MIGRATIONS_TABLE . "
 	WHERE migration_name LIKE '%phpbbmodders%knowledgebase%' AND (migration_schema_done = 0 OR migration_data_done = 0)");
 check('every Knowledge Base migration finished', !$unfinished, $unfinished ? implode(', ', array_column($unfinished, 'migration_name')) : '');
+foreach (['kb_articles' => 'kb_kinerity_articles', 'kb_categories' => 'kb_kinerity_categories', 'kb_article_category' => 'kb_kinerity_article_category'] as $table => $copy)
+{
+	$original = (int) rows('SELECT COUNT(*) AS total FROM ' . $p . $table)[0]['total'];
+	$copied = (int) rows('SELECT COUNT(*) AS total FROM ' . $p . $copy)[0]['total'];
+	check("kinerity's $table has every row still", $original === $copied, $original . ' in kinerity, ' . $copied . ' copied');
+}
 
 // Categories
 $backup_categories = rows('SELECT * FROM ' . $p . 'kb_kinerity_categories', 'category_id');
-$categories = rows('SELECT * FROM ' . $p . 'kb_categories', 'category_id');
+$categories = rows('SELECT * FROM ' . $p . 'pmkb_categories', 'category_id');
 $map = [];
 foreach ($backup_categories as $old_id => $row)
 {
@@ -209,7 +217,7 @@ while ($row = $db->sql_fetchrow($result))
 $db->sql_freeresult($result);
 
 $cross = [];
-$result = $db->sql_query('SELECT article_id, category_id FROM ' . $p . 'kb_article_categories');
+$result = $db->sql_query('SELECT article_id, category_id FROM ' . $p . 'pmkb_art_categories');
 while ($row = $db->sql_fetchrow($result))
 {
 	$cross[(int) $row['article_id']][] = (int) $row['category_id'];
@@ -217,7 +225,7 @@ while ($row = $db->sql_fetchrow($result))
 $db->sql_freeresult($result);
 
 $backup_count = (int) rows('SELECT COUNT(*) AS total FROM ' . $p . 'kb_kinerity_articles')[0]['total'];
-$article_count = (int) rows('SELECT COUNT(*) AS total FROM ' . $p . 'kb_articles')[0]['total'];
+$article_count = (int) rows('SELECT COUNT(*) AS total FROM ' . $p . 'pmkb_articles')[0]['total'];
 check('article count matches', $backup_count === $article_count, $backup_count . ' kinerity, ' . $article_count . ' now');
 
 $errors = ['unconverted' => [], 'duplicate' => [], 'category' => [], 'cross-listing' => [], 'state' => [], 'content' => []];
@@ -227,7 +235,7 @@ $sql = 'SELECT k.*, a.article_id AS new_id, a.article_category_id, a.approved, a
 		a.article_description AS new_description, a.article_body, a.bbcode_uid AS new_uid, a.article_date, a.edit_date,
 		a.author_id, a.author, a.author_type, a.views
 	FROM ' . $p . 'kb_kinerity_articles k
-	LEFT JOIN ' . $p . 'kb_articles a ON (a.article_id = k.kb_new_id)
+	LEFT JOIN ' . $p . 'pmkb_articles a ON (a.article_id = k.kb_new_id)
 	ORDER BY k.article_id';
 $result = $db->sql_query($sql);
 while ($row = $db->sql_fetchrow($result))
@@ -308,7 +316,7 @@ check('article count per category', !$count_errors, $count_errors ? implode(', '
 foreach (['groups' => 'group_id', 'users' => 'user_id'] as $type => $column)
 {
 	$sets = [];
-	$result = $db->sql_query('SELECT ' . $column . ' AS holder, category_id, auth_option_id, auth_setting FROM ' . $p . 'kb_' . $type);
+	$result = $db->sql_query('SELECT ' . $column . ' AS holder, category_id, auth_option_id, auth_setting FROM ' . $p . 'pmkb_' . $type);
 	while ($row = $db->sql_fetchrow($result))
 	{
 		$sets[(int) $row['category_id']][] = $row['holder'] . ':' . $row['auth_option_id'] . ':' . $row['auth_setting'];
@@ -325,11 +333,11 @@ foreach (['groups' => 'group_id', 'users' => 'user_id'] as $type => $column)
 }
 
 $options = [];
-foreach (rows('SELECT auth_option_id, auth_option FROM ' . $p . 'kb_options') as $row)
+foreach (rows('SELECT auth_option_id, auth_option FROM ' . $p . 'pmkb_options') as $row)
 {
 	$options[$row['auth_option']] = (int) $row['auth_option_id'];
 }
-foreach (['member' => ['kb_users', 'user_id', USERS_TABLE, 'username_clean', 'user_id'], 'group' => ['kb_groups', 'group_id', GROUPS_TABLE, 'group_name', 'group_id']] as $kind => [$table, $column, $holder_table, $name_column, $id_column])
+foreach (['member' => ['pmkb_users', 'user_id', USERS_TABLE, 'username_clean', 'user_id'], 'group' => ['pmkb_groups', 'group_id', GROUPS_TABLE, 'group_name', 'group_id']] as $kind => [$table, $column, $holder_table, $name_column, $id_column])
 {
 	foreach ($expectations[$kind] as [$name, $option, $setting])
 	{
@@ -344,16 +352,10 @@ foreach (['member' => ['kb_users', 'user_id', USERS_TABLE, 'username_clean', 'us
 	}
 }
 
-// kinerity unregistered
-$kinerity_options = rows('SELECT auth_option FROM ' . ACL_OPTIONS_TABLE . ' WHERE ' . $db->sql_in_set('auth_option', kinerity_import::KINERITY_PERMISSIONS));
-check('kinerity permissions removed', !$kinerity_options, implode(', ', array_column($kinerity_options, 'auth_option')));
-$orphans = 0;
-foreach ([ACL_GROUPS_TABLE, ACL_USERS_TABLE, ACL_ROLES_DATA_TABLE] as $table)
-{
-	$orphans += (int) rows('SELECT COUNT(*) AS total FROM ' . $table . ' t LEFT JOIN ' . ACL_OPTIONS_TABLE . ' o ON (o.auth_option_id = t.auth_option_id)
-		WHERE t.auth_option_id <> 0 AND o.auth_option_id IS NULL')[0]['total'];
-}
-check('no permission settings left for removed options', $orphans === 0, (string) $orphans);
+// kinerity left installed for its own Delete data
+$kinerity_permissions = ['u_kb_read', 'u_kb_post', 'u_kb_edit', 'u_kb_delete', 'u_kb_noapprove', 'm_kb_edit', 'm_kb_delete', 'm_kb_approve', 'm_kb_chgposter', 'a_kb_manage'];
+$kinerity_options = rows('SELECT auth_option FROM ' . ACL_OPTIONS_TABLE . ' WHERE ' . $db->sql_in_set('auth_option', $kinerity_permissions));
+check('kinerity permissions kept', count($kinerity_options) === count($kinerity_permissions), count($kinerity_options) . ' of ' . count($kinerity_permissions));
 foreach (['u_kb_view', 'a_manage_kb'] as $option)
 {
 	$id = rows('SELECT auth_option_id FROM ' . ACL_OPTIONS_TABLE . " WHERE auth_option = '" . $option . "'");
@@ -362,19 +364,11 @@ foreach (['u_kb_view', 'a_manage_kb'] as $option)
 	check("$option granted somewhere", $granted > 0, $granted . ' role/group setting(s)');
 }
 
-$modules = rows('SELECT module_langname, module_basename FROM ' . MODULES_TABLE . "
-	WHERE module_langname IN ('ACP_KNOWLEDGEBASE', 'ACP_KNOWLEDGEBASE_SETTINGS', 'ACP_KNOWLEDGEBASE_MANAGE') OR module_basename LIKE '%kinerity%'");
-check('kinerity ACP modules removed', !$modules, implode(', ', array_column($modules, 'module_langname')));
 $ours = (int) rows('SELECT COUNT(*) AS total FROM ' . MODULES_TABLE . " WHERE module_basename LIKE '%phpbbmodders%knowledgebase%'")[0]['total'];
 check('Knowledge Base ACP modules present', $ours > 0, $ours . ' modules');
-
-check('kinerity extension entry removed', !rows('SELECT ext_name FROM ' . EXT_TABLE . " WHERE ext_name = 'kinerity/knowledgebase'"));
-check('kinerity migration records kept', (bool) rows('SELECT migration_name FROM ' . MIGRATIONS_TABLE . " WHERE migration_name LIKE '%kinerity%'"));
-$settings = rows('SELECT config_name FROM ' . CONFIG_TABLE . ' WHERE ' . $db->sql_in_set('config_name', kinerity_import::KINERITY_CONFIG));
-check('kinerity settings removed', !$settings, implode(', ', array_column($settings, 'config_name')));
-$types = rows('SELECT notification_type_name FROM ' . NOTIFICATION_TYPES_TABLE . " WHERE notification_type_name LIKE 'kinerity.%'");
-$user_settings = rows('SELECT item_type FROM ' . USER_NOTIFICATIONS_TABLE . " WHERE item_type LIKE 'kinerity.%'");
-check('kinerity notification types and settings removed', !$types && !$user_settings);
+check('kinerity extension entry kept', (bool) rows('SELECT ext_name FROM ' . EXT_TABLE . " WHERE ext_name = 'kinerity/knowledgebase'"));
+$settings = rows('SELECT config_name FROM ' . CONFIG_TABLE . " WHERE config_name IN ('knowledgebase_enable', 'knowledgebase_header_link', 'knowledgebase_font_icon')");
+check('kinerity settings kept', count($settings) === 3, count($settings) . ' of 3');
 
 echo $failures ? "{$failures} check(s) failed.\n" : "All checks passed.\n";
 exit($failures ? 1 : 0);

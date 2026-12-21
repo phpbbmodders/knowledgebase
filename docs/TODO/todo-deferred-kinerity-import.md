@@ -1,8 +1,8 @@
 # Deferred kinerity import (and sheer takeover)
 
-Status: design, updated 12/20/2026 for the
-[extension-specific table names](todo-extension-table-names.md). No code has
-been written.
+Status: design, updated 12/20/2026 after the
+[extension-specific table names](todo-extension-table-names.md) were
+implemented. The ACP import itself has no code yet.
 
 Raised by Stoker on phpBB.com, 12/17/2026
 ([post](https://www.phpbb.com/community/viewtopic.php?p=16153315#p16153315)):
@@ -14,23 +14,23 @@ plan simpler: kinerity's tables no longer have to be moved out of the way.
 
 ## What happens now
 
-Enabling the extension on a board that ran `kinerity/knowledgebase` does all
-of this in one go, inside phpBB's migrations:
+Since the table rename, enabling the extension on a board that ran
+`kinerity/knowledgebase` does this in one go, inside phpBB's migrations:
 
 1. `kinerity_tables_set_aside` copies kinerity's `kb_articles`,
-   `kb_categories` and `kb_article_category` into `kb_kinerity_*` backup
-   tables, counts the rows, and only then drops the originals. This has to
-   happen first: both extensions use the same table names.
-2. The extension's own migrations create its fresh tables.
+   `kb_categories` and `kb_article_category` into `kb_kinerity_*` working
+   tables and counts the rows. kinerity's own tables are left as they are.
+2. The extension's own migrations create its `pmkb_*` tables.
 3. `version_2_0_32` converts categories (200 per step) and articles (500 per
-   step) from the backup tables, gives kinerity's permission settings to every
-   imported category, then removes kinerity's permissions, ACP modules,
-   settings, notification types and extensions-list entry.
+   step) from the working tables and gives kinerity's board-wide permission
+   settings to every imported category. kinerity's permissions, ACP modules,
+   settings, notification types and extensions-list entry are left for
+   kinerity's own **Delete data**.
 4. `version_2_0_33` copies kinerity's introduction text and switches it on.
 
-The conversion resumes after a time-out (each backup row records its new id
-in `kb_new_id`) and never converts a row twice. What the admin cannot do is
-skip it, delay it, or enable the extension when the conversion fails.
+The conversion resumes after a time-out (each working-table row records its
+new id in `kb_new_id`) and never converts a row twice. What the admin cannot
+do is skip it, delay it, or enable the extension when the conversion fails.
 
 ## Goal
 
@@ -47,14 +47,14 @@ skip it, delay it, or enable the extension when the conversion fails.
 
 ### 1. Enabling
 
-With the [table rename](todo-extension-table-names.md), this extension's
-tables no longer clash with kinerity's, so enabling:
+With the [table rename](todo-extension-table-names.md) done, this
+extension's tables no longer clash with kinerity's and kinerity is no longer
+cleaned up by this extension. What is left for enabling:
 
-- does not copy, change or drop any of kinerity's tables;
-- no longer removes kinerity's permissions, ACP modules, settings,
-  notification types or extensions-list entry;
-- still refuses while kinerity is enabled, because both use the `/kb` web
-  address (open question 1 in the rename plan);
+- stop copying kinerity's tables to `kb_kinerity_*` working tables (the map
+  below replaces them);
+- still refuse while kinerity is enabled, because both use the `/kb` web
+  address;
 - sets `kb_kinerity_import` = `pending` when there is kinerity data to import:
   kinerity's own tables (recognised by `article_poster_id` and
   `category_description`, as now), or `kb_kinerity_*` backup tables left by a
@@ -145,15 +145,13 @@ setting; otherwise **B**, to avoid a schema change for a one-time task.
   as now: they may hold the only copy of the kinerity data.
 - Purging kinerity first means there is nothing left to import. The upgrade
   guide says to purge kinerity only after checking the import.
-- The step that keeps kinerity's migration records after an import is no
-  longer needed: kinerity's tables are untouched, so its own purge removes
-  them cleanly.
+- kinerity's tables and registration are already left untouched since the
+  table rename, so its own purge removes them cleanly.
 
 ### 6. Documentation
 
-- Rewrite `docs/upgrading-from-kinerity.md`: disable kinerity (no Delete
-  data), enable this extension, import from the Import page, build the search
-  index, check, then purge kinerity. The advice for large boards changes to
+- Update `docs/upgrading-from-kinerity.md` (already rewritten for the table
+  rename: kinerity untouched, purge it after checking) for the Import page. The advice for large boards changes to
   "use **Import in the background** with a system cron", or a CLI command if
   one is added (see open questions).
 - Language strings for the new ACP page in every shipped language.
@@ -164,10 +162,11 @@ Boards that ran AlexSheer's original `sheer/knowledgebase` (or sutrus's 3.3
 update of it) are not imported: the data is the same format. The takeover
 stays part of enabling and stays automatic:
 
-1. `legacy_tables_moved` moves Sheer's `kb_*` tables to the new `pmkb_*`
-   names, ids kept (see the rename plan).
-2. The migrations skip what the original already did and add what is new.
-3. `version_2_0_20` copies the uploaded files from
+1. The migrations skip what the original already did and add what is new,
+   still on the `kb_*` tables.
+2. `legacy_tables_moved`, the last migration, moves those tables to the new
+   `pmkb_*` names, ids kept (see the rename plan).
+3. Before that, `version_2_0_20` copies the uploaded files from
    `ext/sheer/knowledgebase/files/` to `store/phpbbmodders_knowledgebase/files/`,
    then renames the original's ACP modules, search backend setting and
    notification types to this extension's names.

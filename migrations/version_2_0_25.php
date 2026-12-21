@@ -27,6 +27,8 @@ namespace phpbbmodders\knowledgebase\migrations;
  */
 class version_2_0_25 extends \phpbb\db\migration\migration
 {
+	use \phpbbmodders\knowledgebase\inc\migration_table_names;
+
 	/** The columns the unique key must cover, in order. */
 	public const MATCH_COLUMNS = ['article_id', 'word_id', 'title_match', 'descr_match'];
 
@@ -57,7 +59,7 @@ class version_2_0_25 extends \phpbb\db\migration\migration
 	 */
 	public function ensure_match_key()
 	{
-		$table = $this->table_prefix . 'kb_src_wrdmtch';
+		$table = $this->kb_table('pmkb_wordmatch');
 		$layer = $this->db->get_sql_layer();
 		$keys = $this->unique_keys($table, $layer);
 

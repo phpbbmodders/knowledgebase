@@ -74,7 +74,7 @@ class kb_recent_changes_test extends \PHPUnit\Framework\TestCase
 			$db, new \phpbb\config\config($config + ['sitename' => 'My Board']), $helper, $language, $auth,
 			$this->createMock(\phpbb\request\request_interface::class), $this->createMock(\phpbb\template\template::class),
 			$this->createMock(\phpbb\user::class), $this->createMock(\phpbb\pagination::class),
-			$this->createMock(\phpbbmodders\knowledgebase\inc\functions_kb::class), 'phpbb_kb_articles', 'phpbb_kb_categories'
+			$this->createMock(\phpbbmodders\knowledgebase\inc\functions_kb::class), 'phpbb_pmkb_articles', 'phpbb_pmkb_categories'
 		);
 	}
 

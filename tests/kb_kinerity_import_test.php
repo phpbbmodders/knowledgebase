@@ -132,7 +132,8 @@ class kb_kinerity_import_test extends \PHPUnit\Framework\TestCase
 		$tables = [
 			'acl_options', 'acl_groups', 'acl_users', 'acl_roles_data', 'users', 'ext',
 			'notification_types', 'notifications', 'user_notifications',
-			'kb_kinerity_articles', 'kb_kinerity_categories', 'kb_kinerity_article_category', 'kb_article_category',
+			'kb_kinerity_articles', 'kb_kinerity_categories', 'kb_kinerity_article_category',
+			'kb_articles', 'kb_categories', 'kb_article_category',
 		];
 		foreach ($this->our_schema() as $table => $unused)
 		{
@@ -231,7 +232,7 @@ class kb_kinerity_import_test extends \PHPUnit\Framework\TestCase
 		return $schema;
 	}
 
-	/** Create this extension's tables (what enabling it does after the set-aside) with its options. */
+	/** Create this extension's tables (what enabling it does) with its options. */
 	private function install_our_tables(): void
 	{
 		foreach ($this->our_schema() as $table => $layout)
@@ -242,7 +243,7 @@ class kb_kinerity_import_test extends \PHPUnit\Framework\TestCase
 		$options = ['kb_u_add', 'kb_u_edit', 'kb_u_delete', 'kb_u_add_noapprove', 'kb_m_edit', 'kb_m_delete', 'kb_m_approve', 'kb_m_change_author'];
 		foreach ($options as $option)
 		{
-			$this->insert('phpbb_kb_options', ['auth_option' => $option, 'is_global' => 0, 'is_local' => 1]);
+			$this->insert('phpbb_pmkb_options', ['auth_option' => $option, 'is_global' => 0, 'is_local' => 1]);
 		}
 	}
 
@@ -412,7 +413,7 @@ line two</t>'],
 		$this->install_our_tables();
 		$this->run_until_done($this->importer($class), 'import_categories');
 		$this->run_until_done($this->importer($class), 'import_articles');
-		$this->importer($class)->finish($config);
+		$this->importer($class)->finish();
 
 		return $config;
 	}
@@ -428,21 +429,22 @@ line two</t>'],
 		$new_id = (int) $this->rows('SELECT kb_new_id FROM phpbb_kb_kinerity_articles WHERE article_id = ' . $old_id)[0]['kb_new_id'];
 		$this->assertGreaterThan(0, $new_id);
 
-		return $this->rows('SELECT * FROM phpbb_kb_articles WHERE article_id = ' . $new_id)[0];
+		return $this->rows('SELECT * FROM phpbb_pmkb_articles WHERE article_id = ' . $new_id)[0];
 	}
 
 	/** @dataProvider engines */
-	public function test_set_aside_moves_every_kinerity_table_to_a_backup_and_drops_it($engine)
+	public function test_set_aside_copies_every_kinerity_table_and_leaves_it_alone($engine)
 	{
 		$this->connect($engine);
 		$this->seed_kinerity_board();
 
 		$this->importer()->set_aside();
 
-		foreach (['kb_articles', 'kb_categories', 'kb_article_category'] as $table)
-		{
-			$this->assertFalse($this->tools->sql_table_exists('phpbb_' . $table), $table . ' should be gone');
-		}
+		// kinerity's own tables are untouched, row for row
+		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_kb_articles'));
+		$this->assertCount(4, $this->rows('SELECT category_id FROM phpbb_kb_categories'));
+		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_kb_article_category'));
+		$this->assertTrue($this->tools->sql_column_exists('phpbb_kb_articles', 'article_poster_id'));
 		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_kb_kinerity_articles'));
 		$this->assertCount(4, $this->rows('SELECT category_id FROM phpbb_kb_kinerity_categories'));
 		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_kb_kinerity_article_category'));
@@ -452,9 +454,10 @@ line two</t>'],
 		$this->importer()->set_aside();
 		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_kb_kinerity_articles'));
 
-		// This extension's tables can now be created under the shared names
+		// This extension's tables sit next to kinerity's
 		$this->install_our_tables();
-		$this->assertTrue($this->tools->sql_column_exists('phpbb_kb_articles', 'article_body'));
+		$this->assertTrue($this->tools->sql_column_exists('phpbb_pmkb_articles', 'article_body'));
+		$this->assertTrue($this->tools->sql_column_exists('phpbb_kb_articles', 'article_poster_id'));
 	}
 
 	/** @dataProvider engines */
@@ -466,7 +469,7 @@ line two</t>'],
 		$this->full_import();
 
 		$this->assertSame('Welcome', $this->new_article(1)['article_title']);
-		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_kb_articles'));
+		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_pmkb_articles'));
 	}
 
 	/** @dataProvider engines */
@@ -477,7 +480,7 @@ line two</t>'],
 		$this->full_import();
 
 		$categories = [];
-		foreach ($this->rows('SELECT * FROM phpbb_kb_categories') as $row)
+		foreach ($this->rows('SELECT * FROM phpbb_pmkb_categories') as $row)
 		{
 			$categories[(int) $row['category_id']] = $row;
 		}
@@ -517,7 +520,7 @@ line two</t>'],
 		$this->assertSame($this->new_category_id(2), (int) $welcome['article_category_id']);
 		$this->assertSame(
 			[$this->new_category_id(4)],
-			array_map('intval', array_column($this->rows('SELECT category_id FROM phpbb_kb_article_categories WHERE article_id = ' . (int) $welcome['article_id']), 'category_id'))
+			array_map('intval', array_column($this->rows('SELECT category_id FROM phpbb_pmkb_art_categories WHERE article_id = ' . (int) $welcome['article_id']), 'category_id'))
 		);
 		$this->assertSame('Welcome', $welcome['article_title']);
 		$this->assertSame('First &quot;steps&quot;', $welcome['article_description']);
@@ -535,7 +538,7 @@ line two</t>'],
 		$this->assertSame([0, functions_kb::STATUS_INACTIVE], [(int) $this->new_article(5)['approved'], (int) $this->new_article(5)['status']]);
 
 		// No category, or only a category kinerity no longer has: the fallback category
-		$fallback_id = (int) $this->rows("SELECT category_id FROM phpbb_kb_categories WHERE category_name = '" . 'Imported articles without a category' . "'")[0]['category_id'];
+		$fallback_id = (int) $this->rows("SELECT category_id FROM phpbb_pmkb_categories WHERE category_name = '" . 'Imported articles without a category' . "'")[0]['category_id'];
 		$this->assertSame($fallback_id, (int) $this->new_article(6)['article_category_id']);
 		$this->assertSame($fallback_id, (int) $this->new_article(7)['article_category_id']);
 
@@ -545,7 +548,7 @@ line two</t>'],
 		$this->assertStringEndsWith("\u{2026}", $long);
 		$this->assertDoesNotMatchRegularExpression('/&[a-z]*\x{2026}$/u', $long);
 
-		$this->assertCount(1, $this->rows('SELECT article_id FROM phpbb_kb_article_categories'));
+		$this->assertCount(1, $this->rows('SELECT article_id FROM phpbb_pmkb_art_categories'));
 	}
 
 	/** @dataProvider engines */
@@ -556,7 +559,7 @@ line two</t>'],
 		$this->full_import();
 
 		$counts = [];
-		foreach ($this->rows('SELECT category_id, number_articles FROM phpbb_kb_categories') as $row)
+		foreach ($this->rows('SELECT category_id, number_articles FROM phpbb_pmkb_categories') as $row)
 		{
 			$counts[(int) $row['category_id']] = (int) $row['number_articles'];
 		}
@@ -576,23 +579,23 @@ line two</t>'],
 		$this->full_import();
 
 		$option_names = [];
-		foreach ($this->rows('SELECT auth_option_id, auth_option FROM phpbb_kb_options') as $row)
+		foreach ($this->rows('SELECT auth_option_id, auth_option FROM phpbb_pmkb_options') as $row)
 		{
 			$option_names[(int) $row['auth_option_id']] = $row['auth_option'];
 		}
 
 		$groups = [];
-		foreach ($this->rows('SELECT group_id, category_id, auth_option_id, auth_setting FROM phpbb_kb_groups') as $row)
+		foreach ($this->rows('SELECT group_id, category_id, auth_option_id, auth_setting FROM phpbb_pmkb_groups') as $row)
 		{
 			$groups[(int) $row['category_id']][(int) $row['group_id']][$option_names[(int) $row['auth_option_id']]] = (int) $row['auth_setting'];
 		}
 		$users = [];
-		foreach ($this->rows('SELECT user_id, category_id, auth_option_id, auth_setting FROM phpbb_kb_users') as $row)
+		foreach ($this->rows('SELECT user_id, category_id, auth_option_id, auth_setting FROM phpbb_pmkb_users') as $row)
 		{
 			$users[(int) $row['category_id']][(int) $row['user_id']][$option_names[(int) $row['auth_option_id']]] = (int) $row['auth_setting'];
 		}
 
-		$all_categories = array_map('intval', array_column($this->rows('SELECT category_id FROM phpbb_kb_categories'), 'category_id'));
+		$all_categories = array_map('intval', array_column($this->rows('SELECT category_id FROM phpbb_pmkb_categories'), 'category_id'));
 		$this->assertCount(5, $all_categories);
 		foreach ($all_categories as $category_id)
 		{
@@ -615,7 +618,7 @@ line two</t>'],
 	}
 
 	/** @dataProvider engines */
-	public function test_read_and_admin_permissions_carry_over_and_kinerity_is_unregistered($engine)
+	public function test_read_and_admin_permissions_carry_over_and_kinerity_is_left_installed($engine)
 	{
 		$this->connect($engine);
 		$this->seed_kinerity_board();
@@ -639,17 +642,17 @@ line two</t>'],
 		);
 		$this->assertSame('', $this->rows('SELECT user_permissions FROM phpbb_users WHERE user_id = 2')[0]['user_permissions']);
 
-		foreach (kinerity_import::KINERITY_CONFIG as $name)
-		{
-			$this->assertFalse(isset($config[$name]), $name);
-		}
+		// kinerity stays installed, for the admin to remove with Delete data:
+		// its settings, extension entry, notifications and tables are untouched
+		$this->assertSame('clone', $config['knowledgebase_font_icon']);
 		$this->assertSame('2.0.31', $config['kb_version']);
-		$this->assertSame(['phpbb/viglink'], array_column($this->rows('SELECT ext_name FROM phpbb_ext'), 'ext_name'));
-		$this->assertSame(['notification.type.post'], array_column($this->rows('SELECT notification_type_name FROM phpbb_notification_types'), 'notification_type_name'));
-		$this->assertSame([2], array_map('intval', array_column($this->rows('SELECT notification_id FROM phpbb_notifications'), 'notification_id')));
-		$this->assertSame(['notification.type.post'], array_column($this->rows('SELECT item_type FROM phpbb_user_notifications'), 'item_type'));
+		$this->assertSame(['kinerity/knowledgebase', 'phpbb/viglink'], array_column($this->rows('SELECT ext_name FROM phpbb_ext ORDER BY ext_name'), 'ext_name'));
+		$this->assertCount(2, $this->rows('SELECT notification_type_name FROM phpbb_notification_types'));
+		$this->assertCount(2, $this->rows('SELECT notification_id FROM phpbb_notifications'));
+		$this->assertCount(2, $this->rows('SELECT item_type FROM phpbb_user_notifications'));
+		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_kb_articles'));
 
-		// The backup stays as a backup
+		// The working copy stays as a backup
 		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_kb_kinerity_articles'));
 	}
 
@@ -664,21 +667,21 @@ line two</t>'],
 		$small = kinerity_import_small_batches::class;
 		$state = $this->importer($small)->import_categories(0);
 		$this->assertIsArray($state);
-		$this->assertCount(2, $this->rows('SELECT category_id FROM phpbb_kb_categories'));
+		$this->assertCount(2, $this->rows('SELECT category_id FROM phpbb_pmkb_categories'));
 
 		// A new request (fresh object, no state) picks up the rest
 		$this->assertSame(2, $this->run_until_done($this->importer($small), 'import_categories'));
-		$this->assertCount(4, $this->rows('SELECT category_id FROM phpbb_kb_categories'));
+		$this->assertCount(4, $this->rows('SELECT category_id FROM phpbb_pmkb_categories'));
 
 		$this->importer($small)->import_articles(0);
-		$this->assertCount(3, $this->rows('SELECT article_id FROM phpbb_kb_articles'));
+		$this->assertCount(3, $this->rows('SELECT article_id FROM phpbb_pmkb_articles'));
 		$this->assertSame(3, $this->run_until_done($this->importer($small), 'import_articles'));
-		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_kb_articles'));
+		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_pmkb_articles'));
 		$this->assertSame(true, $this->importer($small)->import_articles(0));
 
-		$this->importer()->finish(new \phpbb\config\config([]));
-		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_kb_articles'));
-		$this->assertSame(1, (int) $this->rows("SELECT COUNT(*) AS total FROM phpbb_kb_categories WHERE category_name = '" . 'Imported articles without a category' . "'")[0]['total']);
+		$this->importer()->finish();
+		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_pmkb_articles'));
+		$this->assertSame(1, (int) $this->rows("SELECT COUNT(*) AS total FROM phpbb_pmkb_categories WHERE category_name = '" . 'Imported articles without a category' . "'")[0]['total']);
 	}
 
 	/** @dataProvider engines */
@@ -692,18 +695,18 @@ line two</t>'],
 		// Categories: the second import converts all of them (and all articles,
 		// adding the fallback category) inside the first one's batch
 		$this->run_until_done($this->importer(kinerity_import_racing::class), 'import_categories');
-		$this->assertCount(5, $this->rows('SELECT category_id FROM phpbb_kb_categories'));
+		$this->assertCount(5, $this->rows('SELECT category_id FROM phpbb_pmkb_categories'));
 
 		// Articles likewise, with the fallback category made only once
 		$this->run_until_done($this->importer(kinerity_import_racing::class), 'import_articles');
-		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_kb_articles'));
-		$this->assertCount(1, $this->rows('SELECT article_id FROM phpbb_kb_article_categories'));
-		$this->assertSame(1, (int) $this->rows("SELECT COUNT(*) AS total FROM phpbb_kb_categories WHERE category_name = '" . 'Imported articles without a category' . "'")[0]['total']);
+		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_pmkb_articles'));
+		$this->assertCount(1, $this->rows('SELECT article_id FROM phpbb_pmkb_art_categories'));
+		$this->assertSame(1, (int) $this->rows("SELECT COUNT(*) AS total FROM phpbb_pmkb_categories WHERE category_name = '" . 'Imported articles without a category' . "'")[0]['total']);
 
 		// Every backup row points at an article that exists, and none twice
 		$new_ids = array_map('intval', array_column($this->rows('SELECT kb_new_id FROM phpbb_kb_kinerity_articles'), 'kb_new_id'));
 		$this->assertCount(8, array_unique($new_ids));
-		$this->assertSame([], array_diff($new_ids, array_map('intval', array_column($this->rows('SELECT article_id FROM phpbb_kb_articles'), 'article_id'))));
+		$this->assertSame([], array_diff($new_ids, array_map('intval', array_column($this->rows('SELECT article_id FROM phpbb_pmkb_articles'), 'article_id'))));
 	}
 
 	/** @dataProvider engines */
@@ -728,7 +731,7 @@ line two</t>'],
 		$this->run_until_done($this->importer(), 'import_categories');
 		$this->run_until_done($this->importer(), 'import_articles');
 
-		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_kb_articles'));
+		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_pmkb_articles'));
 		$this->assertSame('Welcome', $this->new_article(1)['article_title']);
 	}
 
@@ -737,20 +740,18 @@ line two</t>'],
 	{
 		$this->connect($engine);
 		$this->install_our_tables();
-		$this->insert('phpbb_kb_categories', ['category_name' => 'Ours', 'category_parents' => '', 'category_details' => '', 'left_id' => 1, 'right_id' => 2]);
+		$this->insert('phpbb_pmkb_categories', ['category_name' => 'Ours', 'category_parents' => '', 'category_details' => '', 'left_id' => 1, 'right_id' => 2]);
 		$this->insert('phpbb_ext', ['ext_name' => 'phpbbmodders/knowledgebase', 'ext_active' => 1]);
-		$config = new \phpbb\config\config(['kb_version' => '2.0.31']);
-
 		$this->importer()->set_aside();
 		$this->assertFalse($this->importer()->has_backup());
 		$this->assertSame(true, $this->importer()->import_categories(0));
 		$this->assertSame(true, $this->importer()->import_articles(0));
-		$this->importer()->finish($config);
+		$this->importer()->finish();
 		$this->importer()->reset_import_markers();
 
-		$this->assertTrue($this->tools->sql_table_exists('phpbb_kb_articles'));
+		$this->assertTrue($this->tools->sql_table_exists('phpbb_pmkb_articles'));
 		$this->assertFalse($this->tools->sql_table_exists('phpbb_kb_kinerity_articles'));
-		$this->assertSame(['Ours'], array_column($this->rows('SELECT category_name FROM phpbb_kb_categories'), 'category_name'));
+		$this->assertSame(['Ours'], array_column($this->rows('SELECT category_name FROM phpbb_pmkb_categories'), 'category_name'));
 		$this->assertSame(['phpbbmodders/knowledgebase'], array_column($this->rows('SELECT ext_name FROM phpbb_ext'), 'ext_name'));
 	}
 
@@ -761,38 +762,32 @@ line two</t>'],
 		$this->seed_kinerity_board();
 		$this->importer()->set_aside();
 		$this->install_our_tables();
-		$this->insert('phpbb_kb_categories', ['category_name' => 'Ours', 'category_parents' => '', 'category_details' => '', 'left_id' => 1, 'right_id' => 2]);
+		$this->insert('phpbb_pmkb_categories', ['category_name' => 'Ours', 'category_parents' => '', 'category_details' => '', 'left_id' => 1, 'right_id' => 2]);
 
 		$this->run_until_done($this->importer(), 'import_categories');
 
-		$guides = $this->rows('SELECT left_id, right_id FROM phpbb_kb_categories WHERE category_id = ' . $this->new_category_id(1))[0];
+		$guides = $this->rows('SELECT left_id, right_id FROM phpbb_pmkb_categories WHERE category_id = ' . $this->new_category_id(1))[0];
 		$this->assertSame([3, 8], [(int) $guides['left_id'], (int) $guides['right_id']]);
 	}
 
 	public function test_the_migrations_run_in_the_right_order()
 	{
 		$this->assertContains('\phpbbmodders\knowledgebase\migrations\kinerity_tables_set_aside', \phpbbmodders\knowledgebase\migrations\version_1_0_0::depends_on());
+		$this->assertContains('\phpbbmodders\knowledgebase\migrations\legacy_tables_detect', \phpbbmodders\knowledgebase\migrations\version_1_0_0::depends_on());
 		$this->assertSame(['\phpbb\db\migration\data\v310\dev'], \phpbbmodders\knowledgebase\migrations\kinerity_tables_set_aside::depends_on());
 		$this->assertSame(['\phpbbmodders\knowledgebase\migrations\version_2_0_31'], \phpbbmodders\knowledgebase\migrations\version_2_0_32::depends_on());
 	}
 
-	public function test_the_import_migration_removes_kinerity_permissions_and_modules_only_on_a_board_that_ran_it()
+	public function test_the_import_migration_leaves_kinerity_permissions_and_modules_alone()
 	{
 		$migration = new \phpbbmodders\knowledgebase\migrations\version_2_0_32(new \phpbb\config\config([]), $this->createMock(\phpbb\db\driver\driver_interface::class), $this->createMock(\phpbb\db\tools\tools_interface::class), '', 'php', 'phpbb_', []);
-		$steps = $migration->update_data();
 
-		$guarded = array_filter($steps, fn($step) => $step[0] === 'if');
-		$this->assertCount(count(kinerity_import::KINERITY_PERMISSIONS) + 3, $guarded);
-		foreach ($guarded as $step)
-		{
-			$this->assertSame(['custom', [[$migration, 'has_kinerity_data']]], $step[1][0]);
-		}
-		$removed = array_map(fn($step) => $step[1][1][1][0], array_filter($guarded, fn($step) => $step[1][1][0] === 'permission.remove'));
-		$this->assertSame(kinerity_import::KINERITY_PERMISSIONS, array_values($removed));
-		// This extension's own permissions are never among them
-		$this->assertNotContains('u_kb_view', $removed);
-		$this->assertNotContains('a_manage_kb', $removed);
-		$this->assertSame(['config.update', ['kb_version', '2.0.32']], end($steps));
+		$this->assertSame([
+			['custom', [[$migration, 'import_categories']]],
+			['custom', [[$migration, 'import_articles']]],
+			['custom', [[$migration, 'finish_import']]],
+			['config.update', ['kb_version', '2.0.32']],
+		], $migration->update_data());
 	}
 
 	/** @dataProvider visibilities */

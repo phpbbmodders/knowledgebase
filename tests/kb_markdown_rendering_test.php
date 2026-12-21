@@ -50,7 +50,7 @@ class kb_markdown_rendering_test extends \PHPUnit\Framework\TestCase
 	{
 		$db = new \phpbb\db\driver\sqlite3();
 		$this->assertTrue($db->sql_connect(':memory:', '', '', ''));
-		foreach (['phpbb_kb_articles', 'phpbb_kb_article_revisions', 'phpbb_kb_article_draft_edits'] as $table)
+		foreach (['phpbb_pmkb_articles', 'phpbb_pmkb_art_revisions', 'phpbb_pmkb_art_draft_edits'] as $table)
 		{
 			$db->sql_query('CREATE TABLE ' . $table . ' (article_id INTEGER PRIMARY KEY, article_body TEXT, article_markdown INTEGER)');
 		}
@@ -103,14 +103,14 @@ class kb_markdown_rendering_test extends \PHPUnit\Framework\TestCase
 	public function test_every_markdown_article_revision_and_draft_is_parsed_again_and_nothing_else_is()
 	{
 		$migration = $this->migration($this->helper());
-		foreach (['kb_articles', 'kb_article_revisions', 'kb_article_draft_edits'] as $table)
+		foreach (['pmkb_articles', 'pmkb_art_revisions', 'pmkb_art_draft_edits'] as $table)
 		{
 			$this->db->sql_query("INSERT INTO phpbb_$table VALUES (1, '<r>old</r>', 1), (2, '<r>bbcode</r>', 0), (3, '<r>done!</r>', 1)");
 		}
 
 		$migration->reparse_markdown_articles();
 
-		foreach (['kb_articles', 'kb_article_revisions', 'kb_article_draft_edits'] as $table)
+		foreach (['pmkb_articles', 'pmkb_art_revisions', 'pmkb_art_draft_edits'] as $table)
 		{
 			$this->assertSame('<r>old!</r>', $this->body($table, 1), $table);
 			$this->assertSame('<r>bbcode</r>', $this->body($table, 2), $table);
@@ -121,12 +121,12 @@ class kb_markdown_rendering_test extends \PHPUnit\Framework\TestCase
 	public function test_running_it_twice_changes_nothing_more()
 	{
 		$migration = $this->migration($this->helper());
-		$this->db->sql_query("INSERT INTO phpbb_kb_articles VALUES (1, '<r>old</r>', 1)");
+		$this->db->sql_query("INSERT INTO phpbb_pmkb_articles VALUES (1, '<r>old</r>', 1)");
 
 		$migration->reparse_markdown_articles();
 		$migration->reparse_markdown_articles();
 
-		$this->assertSame('<r>old!</r>', $this->body('kb_articles', 1));
+		$this->assertSame('<r>old!</r>', $this->body('pmkb_articles', 1));
 	}
 
 	public function test_more_articles_than_one_batch_are_all_handled()
@@ -135,25 +135,25 @@ class kb_markdown_rendering_test extends \PHPUnit\Framework\TestCase
 		$this->db->sql_query('BEGIN');
 		for ($id = 1; $id <= 120; $id++)
 		{
-			$this->db->sql_query("INSERT INTO phpbb_kb_articles VALUES ($id, '<r>old $id</r>', 1)");
+			$this->db->sql_query("INSERT INTO phpbb_pmkb_articles VALUES ($id, '<r>old $id</r>', 1)");
 		}
 		$this->db->sql_query('COMMIT');
 
 		$migration->reparse_markdown_articles();
 
-		$this->assertSame('<r>old 120!</r>', $this->body('kb_articles', 120));
-		$this->assertSame('<r>old 51!</r>', $this->body('kb_articles', 51));
-		$this->assertSame('<r>old 1!</r>', $this->body('kb_articles', 1));
+		$this->assertSame('<r>old 120!</r>', $this->body('pmkb_articles', 120));
+		$this->assertSame('<r>old 51!</r>', $this->body('pmkb_articles', 51));
+		$this->assertSame('<r>old 1!</r>', $this->body('pmkb_articles', 1));
 	}
 
 	public function test_a_board_with_no_markdown_articles_never_builds_the_formatter()
 	{
 		$migration = $this->migration(null);
-		$this->db->sql_query("INSERT INTO phpbb_kb_articles VALUES (1, '<r>bbcode</r>', 0)");
+		$this->db->sql_query("INSERT INTO phpbb_pmkb_articles VALUES (1, '<r>bbcode</r>', 0)");
 
 		$migration->reparse_markdown_articles();
 
-		$this->assertSame('<r>bbcode</r>', $this->body('kb_articles', 1));
+		$this->assertSame('<r>bbcode</r>', $this->body('pmkb_articles', 1));
 	}
 
 	public function test_it_follows_the_classic_look_migration_and_records_its_version()

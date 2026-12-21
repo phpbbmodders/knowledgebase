@@ -13,6 +13,8 @@ namespace phpbbmodders\knowledgebase\migrations;
 
 class version_2_0_10 extends \phpbb\db\migration\migration
 {
+	use \phpbbmodders\knowledgebase\inc\migration_table_names;
+
 	public static function depends_on()
 	{
 		return [
@@ -35,12 +37,12 @@ class version_2_0_10 extends \phpbb\db\migration\migration
 		return [
 			'add_tables' => [
 				// Everyone credited on an article besides its primary
-				// author_id/author_type (kb_articles) - author_type is part
+				// author_id/author_type (pmkb_articles) - author_type is part
 				// of the key since a user and a group can share the same
-				// numeric id. Mirrors kb_article_categories' shape exactly
+				// numeric id. Mirrors pmkb_art_categories' shape exactly
 				// (primary category on the article row, a join table for
 				// the rest).
-				$this->table_prefix . 'kb_article_co_authors' => [
+				$this->kb_table('pmkb_art_co_authors') => [
 					'COLUMNS'     => [
 						'article_id'    => ['UINT', 0],
 						'author_type'   => ['BOOL', 0],
@@ -56,7 +58,7 @@ class version_2_0_10 extends \phpbb\db\migration\migration
 	{
 		return [
 			'drop_tables' => [
-				$this->table_prefix . 'kb_article_co_authors',
+				$this->kb_table('pmkb_art_co_authors'),
 			],
 		];
 	}

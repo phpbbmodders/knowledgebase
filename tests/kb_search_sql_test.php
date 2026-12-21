@@ -45,7 +45,7 @@ class kb_search_sql_test extends \PHPUnit\Framework\TestCase
 			$sql = $value;
 			throw new \RuntimeException('SQL captured');
 		});
-		foreach (['db' => $db, 'config' => new \phpbb\config\config(['search_block_size' => 100, 'fulltext_postgres_ts_name' => 'english']), 'search_query' => $query, 'tsearch_query' => 'migration', 'articles_table' => 'kb_articles', 'article_categories_table' => 'kb_article_categories'] as $name => $value)
+		foreach (['db' => $db, 'config' => new \phpbb\config\config(['search_block_size' => 100, 'fulltext_postgres_ts_name' => 'english']), 'search_query' => $query, 'tsearch_query' => 'migration', 'articles_table' => 'pmkb_articles', 'article_categories_table' => 'pmkb_art_categories'] as $name => $value)
 		{
 			if ($name !== 'tsearch_query' || $class === kb_fulltext_postgres::class) $this->inject($backend, $name, $value);
 		}
@@ -73,12 +73,12 @@ class kb_search_sql_test extends \PHPUnit\Framework\TestCase
 		$db = $this->driver();
 		$queries = [];
 		$db->method('sql_query')->willReturnCallback(function ($sql) use (&$queries) { $queries[] = $sql; return false; });
-		foreach (['db' => $db, 'config' => new \phpbb\config\config(['fulltext_postgres_ts_name' => 'english']), 'articles_table' => 'kb_articles', 'search_results_table' => 'kb_results', 'stats' => ['total_posts' => 0]] as $name => $value) $this->inject($backend, $name, $value);
+		foreach (['db' => $db, 'config' => new \phpbb\config\config(['fulltext_postgres_ts_name' => 'english']), 'articles_table' => 'pmkb_articles', 'search_results_table' => 'kb_results', 'stats' => ['total_posts' => 0]] as $name => $value) $this->inject($backend, $name, $value);
 		$backend->create_index();
 		$this->assertCount(5, $queries);
 		foreach (['article_title', 'article_description', 'article_body', 'article_content'] as $index => $field)
 		{
-			$this->assertStringContainsString('CREATE INDEX kb_articles_english_' . $field . ' ON kb_articles', $queries[$index]);
+			$this->assertStringContainsString('CREATE INDEX pmkb_articles_english_' . $field . ' ON pmkb_articles', $queries[$index]);
 			$this->assertStringNotContainsString('phpbb_posts', $queries[$index]);
 		}
 		$this->assertStringContainsString("article_title || ' ' || article_body || ' ' || article_description", $queries[3]);

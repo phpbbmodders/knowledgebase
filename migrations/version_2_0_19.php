@@ -13,6 +13,8 @@ namespace phpbbmodders\knowledgebase\migrations;
 
 class version_2_0_19 extends \phpbb\db\migration\migration
 {
+	use \phpbbmodders\knowledgebase\inc\migration_table_names;
+
 	public static function depends_on()
 	{
 		return ['\phpbbmodders\knowledgebase\migrations\version_2_0_18'];
@@ -20,7 +22,7 @@ class version_2_0_19 extends \phpbb\db\migration\migration
 
 	public function effectively_installed()
 	{
-		return $this->db_tools->sql_column_exists($this->table_prefix . 'kb_fields', 'field_required');
+		return $this->db_tools->sql_column_exists($this->kb_table('pmkb_fields'), 'field_required');
 	}
 
 	/**
@@ -32,7 +34,7 @@ class version_2_0_19 extends \phpbb\db\migration\migration
 	{
 		return [
 			'add_columns' => [
-				$this->table_prefix . 'kb_fields' => [
+				$this->kb_table('pmkb_fields') => [
 					'field_required' => ['BOOL', 0],
 				],
 			],
@@ -43,7 +45,7 @@ class version_2_0_19 extends \phpbb\db\migration\migration
 	{
 		return [
 			'drop_columns' => [
-				$this->table_prefix . 'kb_fields' => ['field_required'],
+				$this->kb_table('pmkb_fields') => ['field_required'],
 			],
 		];
 	}

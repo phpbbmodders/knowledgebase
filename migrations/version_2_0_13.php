@@ -13,6 +13,8 @@ namespace phpbbmodders\knowledgebase\migrations;
 
 class version_2_0_13 extends \phpbb\db\migration\migration
 {
+	use \phpbbmodders\knowledgebase\inc\migration_table_names;
+
 	public static function depends_on()
 	{
 		return [
@@ -35,14 +37,14 @@ class version_2_0_13 extends \phpbb\db\migration\migration
 		return [
 			'add_tables' => [
 				// A private draft of a further edit to an already-submitted
-				// article - entirely separate from kb_article_revisions
+				// article - entirely separate from pmkb_art_revisions
 				// (a real, moderator-facing pending revision), which may
 				// already exist for the same article at the same time.
-				// Same shape as kb_article_revisions, minus the
+				// Same shape as pmkb_art_revisions, minus the
 				// submitted_by/submitted_date naming (this was never
 				// "submitted" anywhere) and at most one row per article,
 				// same as a pending revision.
-				$this->table_prefix . 'kb_article_draft_edits' => [
+				$this->kb_table('pmkb_art_draft_edits') => [
 					'COLUMNS'     => [
 						'article_id'          => ['UINT', 0],
 						'article_title'       => ['VCHAR:255', ''],
@@ -64,7 +66,7 @@ class version_2_0_13 extends \phpbb\db\migration\migration
 	{
 		return [
 			'drop_tables' => [
-				$this->table_prefix . 'kb_article_draft_edits',
+				$this->kb_table('pmkb_art_draft_edits'),
 			],
 		];
 	}

@@ -13,6 +13,8 @@ namespace phpbbmodders\knowledgebase\migrations;
 
 class version_2_0_5 extends \phpbb\db\migration\migration
 {
+	use \phpbbmodders\knowledgebase\inc\migration_table_names;
+
 	public static function depends_on()
 	{
 		return [
@@ -34,7 +36,7 @@ class version_2_0_5 extends \phpbb\db\migration\migration
 	{
 		return [
 			'add_tables' => [
-				$this->table_prefix . 'kb_fields' => [
+				$this->kb_table('pmkb_fields') => [
 					'COLUMNS'     => [
 						'field_id'   => ['UINT', null, 'auto_increment'],
 						'field_key'  => ['VCHAR:100', ''],
@@ -47,7 +49,7 @@ class version_2_0_5 extends \phpbb\db\migration\migration
 						'field_key' => ['UNIQUE', 'field_key'],
 					],
 				],
-				$this->table_prefix . 'kb_field_values' => [
+				$this->kb_table('pmkb_field_values') => [
 					'COLUMNS'     => [
 						'value_id'      => ['UINT', null, 'auto_increment'],
 						'field_id'      => ['UINT', 0],
@@ -60,7 +62,7 @@ class version_2_0_5 extends \phpbb\db\migration\migration
 						'field_id' => ['INDEX', 'field_id'],
 					],
 				],
-				$this->table_prefix . 'kb_article_field_values' => [
+				$this->kb_table('pmkb_art_field_values') => [
 					'COLUMNS'     => [
 						'article_id' => ['UINT', 0],
 						'value_id'   => ['UINT', 0],
@@ -75,9 +77,9 @@ class version_2_0_5 extends \phpbb\db\migration\migration
 	{
 		return [
 			'drop_tables' => [
-				$this->table_prefix . 'kb_fields',
-				$this->table_prefix . 'kb_field_values',
-				$this->table_prefix . 'kb_article_field_values',
+				$this->kb_table('pmkb_fields'),
+				$this->kb_table('pmkb_field_values'),
+				$this->kb_table('pmkb_art_field_values'),
 			],
 		];
 	}
@@ -98,7 +100,7 @@ class version_2_0_5 extends \phpbb\db\migration\migration
 
 	public function seed_version_field()
 	{
-		$sql = 'INSERT INTO ' . $this->table_prefix . 'kb_fields ' . $this->db->sql_build_array('INSERT', [
+		$sql = 'INSERT INTO ' . $this->kb_table('pmkb_fields') . ' ' . $this->db->sql_build_array('INSERT', [
 			'field_key'  => 'phpbb_version',
 			'field_name' => 'phpBB Version',
 			'field_type' => 'phpbbmodders\\knowledgebase\\inc\\field\\kb_multi_select_field_type',
@@ -107,7 +109,7 @@ class version_2_0_5 extends \phpbb\db\migration\migration
 		$this->db->sql_query($sql);
 		$field_id = $this->db->sql_nextid();
 
-		$sql = 'INSERT INTO ' . $this->table_prefix . 'kb_field_values ' . $this->db->sql_build_array('INSERT', [
+		$sql = 'INSERT INTO ' . $this->kb_table('pmkb_field_values') . ' ' . $this->db->sql_build_array('INSERT', [
 			'field_id'      => $field_id,
 			'value_label'   => '3.3.x',
 			'enabled'       => 1,

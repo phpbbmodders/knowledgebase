@@ -13,6 +13,8 @@ namespace phpbbmodders\knowledgebase\migrations;
 
 class version_2_0_4 extends \phpbb\db\migration\migration
 {
+	use \phpbbmodders\knowledgebase\inc\migration_table_names;
+
 	public static function depends_on()
 	{
 		return [
@@ -34,7 +36,7 @@ class version_2_0_4 extends \phpbb\db\migration\migration
 	{
 		return [
 			'add_tables' => [
-				$this->table_prefix . 'kb_article_categories' => [
+				$this->kb_table('pmkb_art_categories') => [
 					'COLUMNS'     => [
 						'article_id'  => ['UINT', 0],
 						'category_id' => ['UINT', 0],
@@ -49,7 +51,7 @@ class version_2_0_4 extends \phpbb\db\migration\migration
 	{
 		return [
 			'drop_tables' => [
-				$this->table_prefix . 'kb_article_categories',
+				$this->kb_table('pmkb_art_categories'),
 			],
 		];
 	}

@@ -13,6 +13,8 @@ namespace phpbbmodders\knowledgebase\migrations;
 
 class version_2_0_16 extends \phpbb\db\migration\migration
 {
+	use \phpbbmodders\knowledgebase\inc\migration_table_names;
+
 	public static function depends_on()
 	{
 		return ['\phpbbmodders\knowledgebase\migrations\version_2_0_15'];
@@ -20,7 +22,7 @@ class version_2_0_16 extends \phpbb\db\migration\migration
 
 	public function effectively_installed()
 	{
-		return $this->db_tools->sql_column_exists($this->table_prefix . 'kb_articles', 'article_markdown');
+		return $this->db_tools->sql_column_exists($this->kb_table('pmkb_articles'), 'article_markdown');
 	}
 
 	/**
@@ -34,9 +36,9 @@ class version_2_0_16 extends \phpbb\db\migration\migration
 
 		return [
 			'add_columns' => [
-				$this->table_prefix . 'kb_articles'           => $column,
-				$this->table_prefix . 'kb_article_revisions'  => $column,
-				$this->table_prefix . 'kb_article_draft_edits' => $column,
+				$this->kb_table('pmkb_articles')           => $column,
+				$this->kb_table('pmkb_art_revisions')  => $column,
+				$this->kb_table('pmkb_art_draft_edits') => $column,
 			],
 		];
 	}
@@ -45,9 +47,9 @@ class version_2_0_16 extends \phpbb\db\migration\migration
 	{
 		return [
 			'drop_columns' => [
-				$this->table_prefix . 'kb_articles'           => ['article_markdown'],
-				$this->table_prefix . 'kb_article_revisions'  => ['article_markdown'],
-				$this->table_prefix . 'kb_article_draft_edits' => ['article_markdown'],
+				$this->kb_table('pmkb_articles')           => ['article_markdown'],
+				$this->kb_table('pmkb_art_revisions')  => ['article_markdown'],
+				$this->kb_table('pmkb_art_draft_edits') => ['article_markdown'],
 			],
 		];
 	}

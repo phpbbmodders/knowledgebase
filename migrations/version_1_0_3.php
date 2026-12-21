@@ -14,6 +14,8 @@ namespace phpbbmodders\knowledgebase\migrations;
 
 class version_1_0_3 extends \phpbb\db\migration\migration
 {
+	use \phpbbmodders\knowledgebase\inc\migration_table_names;
+
 	public static function depends_on()
 	{
 		return ['\phpbbmodders\knowledgebase\migrations\version_1_0_2'];
@@ -36,15 +38,15 @@ class version_1_0_3 extends \phpbb\db\migration\migration
 	{
 		return [
 			'add_columns'  => [
-				$this->table_prefix . 'kb_src_wrdmtch' => [
+				$this->kb_table('pmkb_wordmatch') => [
 					'descr_match' => ['BOOL', 0],
 				],
 			],
 			'drop_columns' => [
-				$this->table_prefix . 'kb_src_wrdmtch' => [
+				$this->kb_table('pmkb_wordmatch') => [
 					'reply_id',
 				],
-				$this->table_prefix . 'kb_articles' => [
+				$this->kb_table('pmkb_articles') => [
 					'bbcode_bitfield',
 				],
 			],
@@ -67,7 +69,7 @@ class version_1_0_3 extends \phpbb\db\migration\migration
 
 	public function add_key()
 	{
-		$table = $this->table_prefix . 'kb_src_wrdmtch';
+		$table = $this->kb_table('pmkb_wordmatch');
 		$sql_layer = $this->db->get_sql_layer();
 
 		if (strpos($sql_layer, 'mysql') === 0)

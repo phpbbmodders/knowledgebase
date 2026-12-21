@@ -14,12 +14,17 @@ from it. Boards on the original's older 1.0.x line were not tested.
 1. Back up the database and the folder `ext/sheer/knowledgebase/files/`.
 2. In the Administration Control Panel go to **Customise → Manage extensions**
    and **Disable** `Knowledge Base` by sheer. Do not use *Delete data*: that
-   removes the tables this extension will keep using. This extension refuses to
+   removes the tables this extension takes over. This extension refuses to
    enable while the original is still enabled and says so.
 3. Copy this extension to `ext/phpbbmodders/knowledgebase`.
 4. **Enable** it. Its migrations notice the original's data, skip the steps the
    original already did, add what is new, and then convert the original's
-   leftovers (below).
+   leftovers (below). Last, they move the original's `kb_*` tables to this
+   extension's own names (`pmkb_*`): each table is copied with every id, the
+   rows are counted, and only then is the old table dropped. On a large board,
+   enable from the command line
+   (`php bin/phpbbcli.php extension:enable phpbbmodders/knowledgebase`); if the
+   ACP runs out of time, purge the cache and enable again, and it carries on.
 5. Open **Extensions → Knowledge Base** and check your articles, categories and
    settings.
 6. Once everything looks right you can delete `ext/sheer/knowledgebase`.
