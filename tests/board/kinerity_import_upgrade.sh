@@ -45,7 +45,7 @@ ARTICLES=3000
 
 usage() {
 	cat <<'EOF'
-Usage: kinerity_import_upgrade.sh -k KINERITY_CHECKOUT [options]
+Usage: bash kinerity_import_upgrade.sh -k KINERITY_CHECKOUT [options]
 
 Move boards from kinerity/knowledgebase to this checkout and check the import.
 

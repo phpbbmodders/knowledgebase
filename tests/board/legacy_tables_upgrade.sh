@@ -38,7 +38,7 @@ KEEP=0
 
 usage() {
 	cat <<'EOF'
-Usage: legacy_tables_upgrade.sh -o OLD_CHECKOUT [options]
+Usage: bash legacy_tables_upgrade.sh -o OLD_CHECKOUT [options]
 
 Upgrade boards from an older Knowledge Base build (kb_* tables) to this
 checkout and check every table came across.
