@@ -5,9 +5,14 @@ under [`docs/TODO/`](TODO/).
 
 ## Active
 
+- [Extension-specific table names](TODO/todo-extension-table-names.md):
+  `pmkb_*` tables in place of the `kb_*` names kinerity also uses, within
+  Oracle's name limits; existing `kb_*` and Sheer tables are moved with their
+  ids. Design agreed, no code yet.
 - [Deferred kinerity import](TODO/todo-deferred-kinerity-import.md): enabling
-  only sets kinerity's data aside; the admin imports or discards it later from
-  the ACP, in batches or in the background. Design waiting for approval.
+  leaves kinerity's data untouched; the admin imports it later from the ACP,
+  in batches or in the background, then purges kinerity. Design, no code yet;
+  builds on the table rename.
 
 ## Archived Reviews
 
