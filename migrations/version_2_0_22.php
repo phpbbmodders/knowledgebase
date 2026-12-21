@@ -13,6 +13,8 @@ namespace phpbbmodders\knowledgebase\migrations;
 
 class version_2_0_22 extends \phpbb\db\migration\container_aware_migration
 {
+	use \phpbbmodders\knowledgebase\inc\migration_table_names;
+
 	/** How many articles are re-parsed per query. */
 	protected const BATCH = 50;
 
@@ -40,9 +42,9 @@ class version_2_0_22 extends \phpbb\db\migration\container_aware_migration
 
 	public function reparse_markdown_articles()
 	{
-		foreach (['kb_articles', 'kb_article_revisions', 'kb_article_draft_edits'] as $table)
+		foreach (['pmkb_articles', 'pmkb_art_revisions', 'pmkb_art_draft_edits'] as $table)
 		{
-			$this->reparse_table($this->table_prefix . $table);
+			$this->reparse_table($this->kb_table($table));
 		}
 	}
 

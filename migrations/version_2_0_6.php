@@ -13,6 +13,8 @@ namespace phpbbmodders\knowledgebase\migrations;
 
 class version_2_0_6 extends \phpbb\db\migration\migration
 {
+	use \phpbbmodders\knowledgebase\inc\migration_table_names;
+
 	public static function depends_on()
 	{
 		return [
@@ -34,11 +36,11 @@ class version_2_0_6 extends \phpbb\db\migration\migration
 	{
 		return [
 			'add_columns' => [
-				$this->table_prefix . 'kb_articles'          => [
+				$this->kb_table('pmkb_articles')          => [
 					'is_redirect'  => ['BOOL', 0],
 					'redirect_url' => ['VCHAR:255', ''],
 				],
-				$this->table_prefix . 'kb_article_revisions' => [
+				$this->kb_table('pmkb_art_revisions') => [
 					'redirect_url' => ['VCHAR:255', ''],
 				],
 			],
@@ -49,11 +51,11 @@ class version_2_0_6 extends \phpbb\db\migration\migration
 	{
 		return [
 			'drop_columns' => [
-				$this->table_prefix . 'kb_articles'          => [
+				$this->kb_table('pmkb_articles')          => [
 					'is_redirect',
 					'redirect_url',
 				],
-				$this->table_prefix . 'kb_article_revisions' => [
+				$this->kb_table('pmkb_art_revisions') => [
 					'redirect_url',
 				],
 			],

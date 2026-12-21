@@ -10,7 +10,7 @@
 
 /**
  * Pick the article ids tests/browser/kb_kinerity_import.js needs from a board
- * moved from kinerity/knowledgebase, using the kb_kinerity_* backup tables.
+ * moved from kinerity/knowledgebase, using the kb_kinerity_* working tables.
  *
  * Input:  the board root as the first argument.
  * Output: one line of JSON for the KB_IDS environment variable:
@@ -60,10 +60,10 @@ function first(string $sql): array
 // An approved article whose text has BBCode (parsed text with markup starts with <r>)
 $approved = first('SELECT k.kb_new_id, k.article_title FROM ' . $p . "kb_kinerity_articles k
 	WHERE k.article_visibility = 1 AND k.article_id > 1 AND k.article_text LIKE '<r>%' ORDER BY k.article_id");
-$cross = first('SELECT article_id, category_id FROM ' . $p . 'kb_article_categories ORDER BY article_id');
+$cross = first('SELECT article_id, category_id FROM ' . $p . 'pmkb_art_categories ORDER BY article_id');
 $waiting = first('SELECT kb_new_id FROM ' . $p . 'kb_kinerity_articles WHERE article_visibility = 0 ORDER BY article_id');
 $deleted = first('SELECT kb_new_id FROM ' . $p . 'kb_kinerity_articles WHERE article_visibility = 2 ORDER BY article_id');
-$special = first('SELECT a.article_id, a.article_title FROM ' . $p . 'kb_kinerity_articles k JOIN ' . $p . "kb_articles a ON (a.article_id = k.kb_new_id)
+$special = first('SELECT a.article_id, a.article_title FROM ' . $p . 'kb_kinerity_articles k JOIN ' . $p . "pmkb_articles a ON (a.article_id = k.kb_new_id)
 	WHERE k.article_visibility = 1 AND k.article_title LIKE '%&amp;%' ORDER BY k.article_id");
 
 echo json_encode([

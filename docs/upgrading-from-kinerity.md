@@ -6,12 +6,11 @@ This extension can import a board's knowledge base from the
 boards are handled too). Your categories, articles and permissions come
 across when you enable this extension. Nothing has to be converted by hand.
 
-Both extensions use database tables called `kb_articles` and `kb_categories`,
-with different columns. When this extension is enabled, it first copies
-kinerity's tables to backup tables, `kb_kinerity_articles`,
-`kb_kinerity_categories` and `kb_kinerity_article_category`, and removes the
-originals. Then it creates its own tables and imports into them. The backup
-tables are kept, unchanged.
+This extension only reads kinerity's data; it never changes or removes
+kinerity's tables. When this extension is enabled, it copies kinerity's tables
+to working tables, `kb_kinerity_articles`, `kb_kinerity_categories` and
+`kb_kinerity_article_category`, and imports from those into its own tables
+(`pmkb_*`). kinerity stays installed until you remove it yourself (step 7).
 
 ## Steps
 
@@ -44,8 +43,13 @@ tables are kept, unchanged.
    so the imported articles can be found by the Knowledge Base search.
 6. Check your categories, articles and permissions under
    **Extensions → Knowledge Base**.
-7. Delete the `ext/kinerity/knowledgebase` folder. Don't enable kinerity again
-   on this board: its pages would read this extension's tables.
+7. Once you are happy with the result, go to **Customise → Manage extensions**
+   and use **Delete data** on `Knowledge Base` (kinerity). That removes
+   kinerity's tables, permissions, ACP modules, settings and notifications,
+   with kinerity's own tools. Then delete the `ext/kinerity/knowledgebase`
+   folder. (kinerity needs its folder for Delete data, so keep it until then.)
+   Don't enable kinerity again while this extension is enabled: both use the
+   `/kb` pages.
 
 ## What is imported
 
@@ -90,17 +94,15 @@ tables are kept, unchanged.
   with kinerity's text and is switched on after an import, so visitors still
   see it. Edit it or switch it off there.
 
-## What is removed
+## What is left of kinerity
 
-After the import, kinerity's permissions (with their settings in roles,
-groups and users), its ACP modules, its three settings (the on/off switch, the
-header link and its icon, which this extension has no equivalent of), its
-notification types with their notifications and users' settings for them,
-and its entry in the extensions list are removed.
+Nothing of kinerity's is removed by this extension: its tables, permissions
+(with their settings in roles, groups and users), ACP modules, settings,
+notification types and its entry in the extensions list all stay until you
+use **Delete data** on it (step 7).
 
-kinerity's migration records are kept on purpose. Without them, enabling
-kinerity again would run its first migration, which fails on this extension's
-tables, and phpBB would then drop those tables while undoing it.
+A board imported by an earlier build of this extension, which still removed
+kinerity's tables and registration itself, keeps working as it is.
 
 ## Not imported
 
@@ -112,15 +114,15 @@ tables, and phpBB would then drop those tables while undoing it.
   already shows them the way kinerity did.
 - Old links. Articles and categories get new ids, so links to kinerity's pages
   (`/kb/viewarticle?a=…` and the like) in posts or search engines don't lead to
-  the imported articles. The backup tables record each article's old and new
+  the imported articles. The working tables record each article's old and new
   id (`article_id` and `kb_new_id`).
 
-## The backup tables
+## The working tables
 
-The `kb_kinerity_*` tables hold kinerity's data as it was, plus the id each
-row was given here. Purging this extension leaves them in place, and enabling
-it again imports them again. Once you are happy with the result you can drop
-them with your database tool, for example:
+The `kb_kinerity_*` tables hold a copy of kinerity's data as it was, plus the
+id each row was given here. Purging this extension leaves them in place, and
+enabling it again imports them again. Once you are happy with the result you
+can drop them with your database tool, for example:
 
 ```sql
 DROP TABLE phpbb_kb_kinerity_articles;
@@ -132,6 +134,6 @@ DROP TABLE phpbb_kb_kinerity_article_category;
 
 ## If something goes wrong
 
-Restore the database backup from step 1. Enabling stops and reports an error
-rather than carrying on. kinerity's tables are only removed once every row has
-been copied to the backup tables and the copies counted.
+Enabling stops and reports an error rather than carrying on, and kinerity's
+own tables are never changed, so its data is still there either way. To start
+again, restore the database backup from step 1.

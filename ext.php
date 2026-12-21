@@ -47,7 +47,8 @@ class ext extends \phpbb\extension\base
 		}
 
 		// The original sheer/knowledgebase package shares this extension's
-		// tables and routes, so the two can never be enabled together. It
+		// routes (and, before migration legacy_tables_moved, its tables), so
+		// the two can never be enabled together. It
 		// has to be disabled first; enabling this one then takes over its
 		// data (see migration version_2_0_20).
 		if ($this->container->get('ext.manager')->is_enabled(self::ORIGINAL_EXTENSION))
@@ -56,9 +57,9 @@ class ext extends \phpbb\extension\base
 			$messages[] = $language->lang('INSTALL_FAILED_ORIGINAL_ENABLED', self::ORIGINAL_EXTENSION);
 		}
 
-		// kinerity/knowledgebase uses the same table names and /kb pages.
-		// Once it is disabled, enabling this one imports its data (see
-		// migrations kinerity_tables_set_aside and version_2_0_32).
+		// kinerity/knowledgebase uses the same /kb pages. Once it is
+		// disabled, enabling this one imports its data (see migrations
+		// kinerity_tables_set_aside and version_2_0_32).
 		if ($this->container->get('ext.manager')->is_enabled(self::KINERITY_EXTENSION))
 		{
 			$language->add_lang('install_failed', 'phpbbmodders/knowledgebase');

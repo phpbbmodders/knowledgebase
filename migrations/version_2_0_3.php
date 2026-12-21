@@ -13,6 +13,8 @@ namespace phpbbmodders\knowledgebase\migrations;
 
 class version_2_0_3 extends \phpbb\db\migration\migration
 {
+	use \phpbbmodders\knowledgebase\inc\migration_table_names;
+
 	public static function depends_on()
 	{
 		return [
@@ -34,14 +36,14 @@ class version_2_0_3 extends \phpbb\db\migration\migration
 	{
 		return [
 			'add_columns' => [
-				$this->table_prefix . 'kb_articles' => [
+				$this->kb_table('pmkb_articles') => [
 					'status'           => ['TINT:2', 0],
 					'author_type'      => ['BOOL', 0],
 					'assigned_team_id' => ['UINT', 0],
 				],
 			],
 			'add_tables'  => [
-				$this->table_prefix . 'kb_article_revisions' => [
+				$this->kb_table('pmkb_art_revisions') => [
 					'COLUMNS'     => [
 						'article_id'          => ['UINT', 0],
 						'article_title'       => ['VCHAR:255', ''],
@@ -62,14 +64,14 @@ class version_2_0_3 extends \phpbb\db\migration\migration
 	{
 		return [
 			'drop_columns' => [
-				$this->table_prefix . 'kb_articles' => [
+				$this->kb_table('pmkb_articles') => [
 					'status',
 					'author_type',
 					'assigned_team_id',
 				],
 			],
 			'drop_tables'  => [
-				$this->table_prefix . 'kb_article_revisions',
+				$this->kb_table('pmkb_art_revisions'),
 			],
 		];
 	}
@@ -85,7 +87,7 @@ class version_2_0_3 extends \phpbb\db\migration\migration
 	public function migrate_approved_to_status()
 	{
 		// Status: 0 = New, 1 = Reviewed, 2 = Active, 3 = Inactive
-		$sql = 'UPDATE ' . $this->table_prefix . 'kb_articles SET status = 2 WHERE approved = 1';
+		$sql = 'UPDATE ' . $this->kb_table('pmkb_articles') . ' SET status = 2 WHERE approved = 1';
 		$this->db->sql_query($sql);
 	}
 }

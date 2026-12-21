@@ -14,12 +14,16 @@ namespace phpbbmodders\knowledgebase\migrations;
 
 class version_1_0_0 extends \phpbb\db\migration\migration
 {
+	use \phpbbmodders\knowledgebase\inc\migration_table_names;
+
 	public static function depends_on()
 	{
-		// kinerity_tables_set_aside moves the kinerity/knowledgebase tables
-		// that share this extension's table names out of the way first
+		// legacy_tables_detect decides first whether this board's tables
+		// still have their old kb_* names; kinerity_tables_set_aside copies
+		// the kinerity/knowledgebase data for the import
 		return [
 			'\phpbb\db\migration\data\v310\dev',
+			'\phpbbmodders\knowledgebase\migrations\legacy_tables_detect',
 			'\phpbbmodders\knowledgebase\migrations\kinerity_tables_set_aside',
 		];
 	}
@@ -44,7 +48,7 @@ class version_1_0_0 extends \phpbb\db\migration\migration
 	{
 		return [
 			'add_tables' => [
-				$this->table_prefix . 'kb_articles' => [
+				$this->kb_table('pmkb_articles') => [
 					'COLUMNS'     => [
 						'article_id'          => ['UINT', null, 'auto_increment'],
 						'article_category_id' => ['UINT', 0],
@@ -69,7 +73,7 @@ class version_1_0_0 extends \phpbb\db\migration\migration
 					],
 				],
 
-				$this->table_prefix . 'kb_config' => [
+				$this->kb_table('pmkb_config') => [
 					'COLUMNS'     => [
 						'config_name'  => ['VCHAR:255', ''],
 						'config_value' => ['MTEXT_UNI', ''],
@@ -77,7 +81,7 @@ class version_1_0_0 extends \phpbb\db\migration\migration
 					'PRIMARY_KEY' => 'config_name',
 				],
 
-				$this->table_prefix . 'kb_categories' => [
+				$this->kb_table('pmkb_categories') => [
 					'COLUMNS'     => [
 						'category_id'      => ['UINT', null, 'auto_increment'],
 						'parent_id'        => ['UINT', 0],
@@ -95,7 +99,7 @@ class version_1_0_0 extends \phpbb\db\migration\migration
 					],
 				],
 
-				$this->table_prefix . 'kb_options' => [
+				$this->kb_table('pmkb_options') => [
 					'COLUMNS'     => [
 						'auth_option_id' => ['UINT', null, 'auto_increment'],
 						'auth_option'    => ['VCHAR:50', ''],
@@ -108,7 +112,7 @@ class version_1_0_0 extends \phpbb\db\migration\migration
 					],
 				],
 
-				$this->table_prefix . 'kb_src_wrdlist' => [
+				$this->kb_table('pmkb_wordlist') => [
 					'COLUMNS'     => [
 						'word_id'     => ['UINT', null, 'auto_increment'],
 						'word_text'   => ['VCHAR_UNI', ''],
@@ -122,7 +126,7 @@ class version_1_0_0 extends \phpbb\db\migration\migration
 					],
 				],
 
-				$this->table_prefix . 'kb_src_wrdmtch' => [
+				$this->kb_table('pmkb_wordmatch') => [
 					'COLUMNS' => [
 						'article_id'  => ['UINT', 0],
 						'reply_id'    => ['UINT', 0],
@@ -136,7 +140,7 @@ class version_1_0_0 extends \phpbb\db\migration\migration
 					],
 				],
 
-				$this->table_prefix . 'kb_groups' => [
+				$this->kb_table('pmkb_groups') => [
 					'COLUMNS' => [
 						'group_id'       => ['UINT', 0],
 						'category_id'    => ['UINT', 0],
@@ -149,7 +153,7 @@ class version_1_0_0 extends \phpbb\db\migration\migration
 					],
 				],
 
-				$this->table_prefix . 'kb_users' => [
+				$this->kb_table('pmkb_users') => [
 					'COLUMNS' => [
 						'user_id'        => ['UINT', 0],
 						'category_id'    => ['UINT', 0],
@@ -162,7 +166,7 @@ class version_1_0_0 extends \phpbb\db\migration\migration
 					],
 				],
 
-				$this->table_prefix . 'kb_search_results' => [
+				$this->kb_table('pmkb_search_results') => [
 					'COLUMNS'     => [
 						'search_key'      => ['VCHAR:32', 0],
 						'search_time'     => ['UINT:11', 0],
@@ -172,7 +176,7 @@ class version_1_0_0 extends \phpbb\db\migration\migration
 					'PRIMARY_KEY' => 'search_key',
 				],
 
-				$this->table_prefix . 'kb_log' => [
+				$this->kb_table('pmkb_log') => [
 					'COLUMNS'     => [
 						'log_id'        => ['UINT', null, 'auto_increment'],
 						'log_type'      => ['TINT:4', 0],
@@ -195,7 +199,7 @@ class version_1_0_0 extends \phpbb\db\migration\migration
 					],
 				],
 
-				$this->table_prefix . 'kb_attachments' => [
+				$this->kb_table('pmkb_attachments') => [
 					'COLUMNS'     => [
 						'attach_id'         => ['UINT', null, 'auto_increment'],
 						'article_id'        => ['UINT', 0],
@@ -226,17 +230,17 @@ class version_1_0_0 extends \phpbb\db\migration\migration
 	{
 		return [
 			'drop_tables' => [
-				$this->table_prefix . 'kb_articles',
-				$this->table_prefix . 'kb_config',
-				$this->table_prefix . 'kb_categories',
-				$this->table_prefix . 'kb_options',
-				$this->table_prefix . 'kb_src_wrdlist',
-				$this->table_prefix . 'kb_src_wrdmtch',
-				$this->table_prefix . 'kb_groups',
-				$this->table_prefix . 'kb_users',
-				$this->table_prefix . 'kb_search_results',
-				$this->table_prefix . 'kb_log',
-				$this->table_prefix . 'kb_attachments',
+				$this->kb_table('pmkb_articles'),
+				$this->kb_table('pmkb_config'),
+				$this->kb_table('pmkb_categories'),
+				$this->kb_table('pmkb_options'),
+				$this->kb_table('pmkb_wordlist'),
+				$this->kb_table('pmkb_wordmatch'),
+				$this->kb_table('pmkb_groups'),
+				$this->kb_table('pmkb_users'),
+				$this->kb_table('pmkb_search_results'),
+				$this->kb_table('pmkb_log'),
+				$this->kb_table('pmkb_attachments'),
 			],
 		];
 	}
@@ -258,7 +262,7 @@ class version_1_0_0 extends \phpbb\db\migration\migration
 			// Add permissions sets
 			['permission.permission_set', ['ROLE_ADMIN_FULL', 'a_manage_kb', 'role', true]],
 
-			// Update kb_options table
+			// Update pmkb_options table
 			['custom', [[$this, 'update_kb_options_table']]],
 			// Set default config
 			['custom', [[$this, 'set_default_config']]],
@@ -364,7 +368,7 @@ class version_1_0_0 extends \phpbb\db\migration\migration
 		$max_filesize = $this->db->sql_fetchfield('config_value');
 		$this->db->sql_freeresult($result);
 
-		$sql = 'SELECT * FROM ' . $this->table_prefix . 'kb_config
+		$sql = 'SELECT * FROM ' . $this->kb_table('pmkb_config') . '
 			WHERE config_name IN(\'anounce\', \'articles_per_page\', \'forum_id\')';
 		$result = $this->db->sql_query($sql);
 		$row = $this->db->sql_fetchrow($result);
@@ -391,16 +395,16 @@ class version_1_0_0 extends \phpbb\db\migration\migration
 		{
 			// phpBB's database tools, which also drop the column's default
 			// constraint first on MSSQL, where a plain DROP COLUMN fails
-			if ($this->db_tools->sql_column_exists($this->table_prefix . 'kb_config', 'is_dynamic'))
+			if ($this->db_tools->sql_column_exists($this->kb_table('pmkb_config'), 'is_dynamic'))
 			{
-				$this->db_tools->sql_column_remove($this->table_prefix . 'kb_config', 'is_dynamic');
+				$this->db_tools->sql_column_remove($this->kb_table('pmkb_config'), 'is_dynamic');
 			}
 			// MySQL-specific CHANGE/CHARACTER SET syntax - only meaningful (and
 			// only valid) on a MySQL-family driver; other DBMS keep whatever
 			// collation the column already had, which is harmless here.
 			if (strpos($this->db->get_sql_layer(), 'mysql') === 0)
 			{
-				$sql = 'ALTER TABLE ' . $this->table_prefix . 'kb_config CHANGE config_value config_value TEXT CHARACTER SET utf8 COLLATE utf8_bin';
+				$sql = 'ALTER TABLE ' . $this->kb_table('pmkb_config') . ' CHANGE config_value config_value TEXT CHARACTER SET utf8 COLLATE utf8_bin';
 				$this->db->sql_query($sql);
 			}
 		}
@@ -410,12 +414,12 @@ class version_1_0_0 extends \phpbb\db\migration\migration
 		{
 			$sql_ary[] = ['config_name' => $config_name, 'config_value' => $config_value];
 		}
-		$this->db->sql_multi_insert($this->table_prefix . 'kb_config', $sql_ary);
+		$this->db->sql_multi_insert($this->kb_table('pmkb_config'), $sql_ary);
 	}
 
 	public function update_kb_options_table()
 	{
-		$sql = 'SELECT * FROM ' . $this->table_prefix . 'kb_options';
+		$sql = 'SELECT * FROM ' . $this->kb_table('pmkb_options');
 		$result = $this->db->sql_query($sql);
 		$row = $this->db->sql_fetchrow($result);
 		$this->db->sql_freeresult($result);
@@ -446,12 +450,12 @@ class version_1_0_0 extends \phpbb\db\migration\migration
 			$identity_insert = strpos($this->db->get_sql_layer(), 'mssql') === 0;
 			if ($identity_insert)
 			{
-				$this->db->sql_query('SET IDENTITY_INSERT ' . $this->table_prefix . 'kb_options ON');
+				$this->db->sql_query('SET IDENTITY_INSERT ' . $this->kb_table('pmkb_options') . ' ON');
 			}
-			$this->db->sql_multi_insert($this->table_prefix . 'kb_options', $sql_ary);
+			$this->db->sql_multi_insert($this->kb_table('pmkb_options'), $sql_ary);
 			if ($identity_insert)
 			{
-				$this->db->sql_query('SET IDENTITY_INSERT ' . $this->table_prefix . 'kb_options OFF');
+				$this->db->sql_query('SET IDENTITY_INSERT ' . $this->kb_table('pmkb_options') . ' OFF');
 			}
 		}
 	}

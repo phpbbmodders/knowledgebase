@@ -18,7 +18,7 @@ require_once dirname(__DIR__) . '/migrations/version_2_0_30.php';
 
 /**
  * The first migrations stopped the extension from being enabled on a fresh MSSQL
- * board: fixed kb_options ids need IDENTITY_INSERT, kb_config's text column takes
+ * board: fixed pmkb_options ids need IDENTITY_INSERT, pmkb_config's text column takes
  * no numbers, and MSSQL will not start a transaction while a result is open.
  */
 class kb_mssql_migration_test extends \PHPUnit\Framework\TestCase
@@ -36,7 +36,7 @@ class kb_mssql_migration_test extends \PHPUnit\Framework\TestCase
 	 * A fake connection that answers the SELECTs of version_1_0_0 and records the rest.
 	 *
 	 * @param string $layer     The SQL layer name
-	 * @param array  $kb_config Rows the old kb_config table holds
+	 * @param array  $kb_config Rows the old pmkb_config table holds
 	 * @return \phpbb\db\driver\driver_interface
 	 */
 	private function fake_db(string $layer, array $kb_config = [])
@@ -45,7 +45,7 @@ class kb_mssql_migration_test extends \PHPUnit\Framework\TestCase
 			'extension_groups' => [['extension' => 'png', 'group_name' => 'IMAGES'], ['extension' => 'zip', 'group_name' => 'ARCHIVES']],
 			'max_filesize'     => [['config_value' => '262144']],
 			'MAX(auth_option_id)' => [['max_id' => '7']],
-			'kb_config'        => $kb_config,
+			'pmkb_config'        => $kb_config,
 		];
 		$rows = [];
 
@@ -101,10 +101,10 @@ class kb_mssql_migration_test extends \PHPUnit\Framework\TestCase
 		$this->migration(version_1_0_0::class, 'mssqlnative')->update_kb_options_table();
 
 		$this->assertSame([
-			'SELECT * FROM phpbb_kb_options',
-			'SET IDENTITY_INSERT phpbb_kb_options ON',
-			'MULTI INSERT phpbb_kb_options',
-			'SET IDENTITY_INSERT phpbb_kb_options OFF',
+			'SELECT * FROM phpbb_pmkb_options',
+			'SET IDENTITY_INSERT phpbb_pmkb_options ON',
+			'MULTI INSERT phpbb_pmkb_options',
+			'SET IDENTITY_INSERT phpbb_pmkb_options OFF',
 		], $this->queries);
 		$this->assertSame(range(1, 7), array_column($this->multi_inserts[0][1], 'auth_option_id'));
 	}
@@ -116,19 +116,19 @@ class kb_mssql_migration_test extends \PHPUnit\Framework\TestCase
 			$this->queries = [];
 			$this->migration(version_1_0_0::class, $layer)->update_kb_options_table();
 
-			$this->assertSame(['SELECT * FROM phpbb_kb_options', 'MULTI INSERT phpbb_kb_options'], $this->queries, $layer);
+			$this->assertSame(['SELECT * FROM phpbb_pmkb_options', 'MULTI INSERT phpbb_pmkb_options'], $this->queries, $layer);
 		}
 	}
 
 	public function test_default_kb_config_values_are_strings_and_no_result_is_left_open()
 	{
-		// kb_config is empty on a fresh board
+		// pmkb_config is empty on a fresh board
 		$this->migration(version_1_0_0::class, 'mssqlnative')->set_default_config();
 
 		$this->assertSame(0, $this->open_results, 'every SELECT result is freed');
 		$this->assertCount(1, $this->multi_inserts);
 		[$table, $rows] = $this->multi_inserts[0];
-		$this->assertSame('phpbb_kb_config', $table);
+		$this->assertSame('phpbb_pmkb_config', $table);
 
 		$values = array_column($rows, 'config_value', 'config_name');
 		$this->assertEqualsCanonicalizing(
@@ -147,7 +147,7 @@ class kb_mssql_migration_test extends \PHPUnit\Framework\TestCase
 	{
 		$this->migration(version_1_0_5::class, 'mssqlnative')->add_config();
 
-		$this->assertSame(["INSERT INTO phpbb_kb_config (config_name, config_value) VALUES ('sort_type', '0')"], $this->queries);
+		$this->assertSame(["INSERT INTO phpbb_pmkb_config (config_name, config_value) VALUES ('sort_type', '0')"], $this->queries);
 	}
 
 	public function test_mssql_adds_the_change_author_option_with_identity_insert_on()
@@ -155,11 +155,11 @@ class kb_mssql_migration_test extends \PHPUnit\Framework\TestCase
 		$this->migration(version_2_0_30::class, 'mssqlnative')->add_permission();
 
 		$this->assertSame([
-			"SELECT auth_option_id FROM phpbb_kb_options WHERE auth_option = 'kb_m_change_author'",
-			'SELECT MAX(auth_option_id) AS max_id FROM phpbb_kb_options',
-			'SET IDENTITY_INSERT phpbb_kb_options ON',
-			"INSERT INTO phpbb_kb_options (auth_option_id, auth_option, is_global, is_local) VALUES (8, 'kb_m_change_author', 0, 1)",
-			'SET IDENTITY_INSERT phpbb_kb_options OFF',
+			"SELECT auth_option_id FROM phpbb_pmkb_options WHERE auth_option = 'kb_m_change_author'",
+			'SELECT MAX(auth_option_id) AS max_id FROM phpbb_pmkb_options',
+			'SET IDENTITY_INSERT phpbb_pmkb_options ON',
+			"INSERT INTO phpbb_pmkb_options (auth_option_id, auth_option, is_global, is_local) VALUES (8, 'kb_m_change_author', 0, 1)",
+			'SET IDENTITY_INSERT phpbb_pmkb_options OFF',
 		], $this->queries);
 	}
 
@@ -168,7 +168,7 @@ class kb_mssql_migration_test extends \PHPUnit\Framework\TestCase
 		$this->migration(version_2_0_30::class, 'postgres')->add_permission();
 
 		$this->assertCount(3, $this->queries);
-		$this->assertStringStartsWith('INSERT INTO phpbb_kb_options', $this->queries[2]);
+		$this->assertStringStartsWith('INSERT INTO phpbb_pmkb_options', $this->queries[2]);
 	}
 
 	public function test_reading_the_old_kb_config_frees_its_result()

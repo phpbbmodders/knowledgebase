@@ -28,16 +28,16 @@ class kb_postable_category_test extends \PHPUnit\Framework\TestCase
 	{
 		$this->db = new \phpbb\db\driver\sqlite3();
 		$this->assertTrue($this->db->sql_connect(':memory:', '', '', ''));
-		$this->db->sql_query('CREATE TABLE phpbb_kb_categories (category_id INTEGER PRIMARY KEY, left_id INTEGER)');
+		$this->db->sql_query('CREATE TABLE phpbb_pmkb_categories (category_id INTEGER PRIMARY KEY, left_id INTEGER)');
 		// Tree order is not id order: category 7 comes first, then 3, then 5.
-		$this->db->sql_query('INSERT INTO phpbb_kb_categories VALUES (3, 3), (5, 5), (7, 1)');
+		$this->db->sql_query('INSERT INTO phpbb_pmkb_categories VALUES (3, 3), (5, 5), (7, 1)');
 
 		$kb = $this->getMockBuilder(functions_kb::class)->disableOriginalConstructor()->onlyMethods(['acl_kb_get'])->getMock();
 		$kb->method('acl_kb_get')->willReturnCallback(function ($category_id, $permission) use ($permitted, &$checks) {
 			$checks++;
 			return in_array($category_id, $permitted[$permission] ?? [], true);
 		});
-		foreach (['db' => $this->db, 'categories_table' => 'phpbb_kb_categories'] as $name => $value)
+		foreach (['db' => $this->db, 'categories_table' => 'phpbb_pmkb_categories'] as $name => $value)
 		{
 			$property = new \ReflectionProperty(functions_kb::class, $name);
 			$property->setValue($kb, $value);

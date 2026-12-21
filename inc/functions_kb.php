@@ -747,12 +747,12 @@ class functions_kb
 
 	/**
 	 * Whether a user counts as one of an article's authors - its primary
-	 * author_id/author_type (kb_articles), or a co-author user, or an
+	 * author_id/author_type (pmkb_articles), or a co-author user, or an
 	 * approved (not pending) member of a co-author group. Matches the
 	 * existing single-author is_own_article pattern (a direct id compare
 	 * for a user, is_team_member() for a group) rather than flattening
 	 * every author to a user-id set first, so this stays one targeted
-	 * query against kb_article_co_authors plus (at most) one
+	 * query against pmkb_art_co_authors plus (at most) one
 	 * is_team_member() call - no query against group membership unless
 	 * the article actually has a group among its authors.
 	 *
@@ -1123,7 +1123,7 @@ class functions_kb
 	 * of one per row. Feed the result to get_author_display() below.
 	 *
 	 * @param array $rows any rows with author_id/author_type columns
-	 *                    (kb_articles rows, or article_co_authors-style
+	 *                    (pmkb_articles rows, or article_co_authors-style
 	 *                    entries)
 	 * @return array<string, string> keyed 'u<id>'/'g<id>' => colour hex
 	 */
@@ -1727,7 +1727,7 @@ class functions_kb
 
 	/**
 	 * A private draft of a further edit to an already-submitted article -
-	 * entirely separate from a real pending revision (kb_article_revisions),
+	 * entirely separate from a real pending revision (pmkb_art_revisions),
 	 * which may already exist for the same article at the same time.
 	 *
 	 * @param int $article_id

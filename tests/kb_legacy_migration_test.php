@@ -18,7 +18,7 @@ if (!defined('CONFIG_TEXT_TABLE')) define('CONFIG_TEXT_TABLE', 'phpbb_config_tex
 /**
  * Two steps for boards that still hold an older Knowledge Base's settings.
  *
- * version_1_0_0 drops the old kb_config table's is_dynamic column through
+ * version_1_0_0 drops the old pmkb_config table's is_dynamic column through
  * phpBB's database tools, which work on every database (a plain DROP COLUMN
  * fails on MSSQL while the column has a default). version_2_0_1 converts the
  * old serialized kb_extensions setting to JSON without creating any object.
@@ -83,7 +83,7 @@ class kb_legacy_migration_test extends \PHPUnit\Framework\TestCase
 	public function test_the_old_settings_table_loses_is_dynamic_and_gets_the_new_settings($engine)
 	{
 		$this->connect($engine);
-		$tables = ['phpbb_kb_config', 'phpbb_extensions', 'phpbb_extension_groups', 'phpbb_config'];
+		$tables = ['phpbb_pmkb_config', 'phpbb_extensions', 'phpbb_extension_groups', 'phpbb_config'];
 		foreach ($tables as $table)
 		{
 			if ($this->tools->sql_table_exists($table)) $this->tools->sql_table_drop($table);
@@ -93,7 +93,7 @@ class kb_legacy_migration_test extends \PHPUnit\Framework\TestCase
 		$this->tools->sql_create_table('phpbb_extension_groups', ['COLUMNS' => ['group_id' => ['UINT', 0], 'group_name' => ['VCHAR', ''], 'allow_group' => ['BOOL', 0]]]);
 		$this->tools->sql_create_table('phpbb_extensions', ['COLUMNS' => ['group_id' => ['UINT', 0], 'extension' => ['VCHAR:100', '']]]);
 		$this->tools->sql_create_table('phpbb_config', ['COLUMNS' => ['config_name' => ['VCHAR', ''], 'config_value' => ['VCHAR_UNI', '']]]);
-		$this->tools->sql_create_table('phpbb_kb_config', ['COLUMNS' => [
+		$this->tools->sql_create_table('phpbb_pmkb_config', ['COLUMNS' => [
 			'config_name'  => ['VCHAR', ''],
 			'config_value' => ['TEXT_UNI', ''],
 			'is_dynamic'   => ['BOOL', 0],
@@ -101,13 +101,13 @@ class kb_legacy_migration_test extends \PHPUnit\Framework\TestCase
 		$this->db->sql_query("INSERT INTO phpbb_extension_groups (group_id, group_name, allow_group) VALUES (1, 'IMAGES', 1)");
 		$this->db->sql_query("INSERT INTO phpbb_extensions (group_id, extension) VALUES (1, 'png')");
 		$this->db->sql_query("INSERT INTO phpbb_config (config_name, config_value) VALUES ('max_filesize', '262144')");
-		$this->db->sql_query("INSERT INTO phpbb_kb_config (config_name, config_value, is_dynamic) VALUES ('anounce', '1', 0)");
+		$this->db->sql_query("INSERT INTO phpbb_pmkb_config (config_name, config_value, is_dynamic) VALUES ('anounce', '1', 0)");
 
 		$migration = new version_1_0_0(new \phpbb\config\config([]), $this->db, $this->tools, '', 'php', 'phpbb_', []);
 		$migration->set_default_config();
 
-		$this->assertFalse($this->tools->sql_column_exists('phpbb_kb_config', 'is_dynamic'));
-		$result = $this->db->sql_query('SELECT config_name, config_value FROM phpbb_kb_config');
+		$this->assertFalse($this->tools->sql_column_exists('phpbb_pmkb_config', 'is_dynamic'));
+		$result = $this->db->sql_query('SELECT config_name, config_value FROM phpbb_pmkb_config');
 		$settings = [];
 		while ($row = $this->db->sql_fetchrow($result))
 		{

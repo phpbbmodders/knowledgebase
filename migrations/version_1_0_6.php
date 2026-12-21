@@ -14,6 +14,8 @@ namespace phpbbmodders\knowledgebase\migrations;
 
 class version_1_0_6 extends \phpbb\db\migration\migration
 {
+	use \phpbbmodders\knowledgebase\inc\migration_table_names;
+
 	public static function depends_on()
 	{
 		return ['\phpbbmodders\knowledgebase\migrations\version_1_0_5'];
@@ -36,7 +38,7 @@ class version_1_0_6 extends \phpbb\db\migration\migration
 	{
 		return [
 			'add_columns' => [
-				$this->table_prefix . 'kb_log' => [
+				$this->kb_table('pmkb_log') => [
 					'post_id' => ['UINT', 0],
 				],
 			],

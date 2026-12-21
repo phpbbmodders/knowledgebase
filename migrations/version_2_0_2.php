@@ -13,6 +13,8 @@ namespace phpbbmodders\knowledgebase\migrations;
 
 class version_2_0_2 extends \phpbb\db\migration\migration
 {
+	use \phpbbmodders\knowledgebase\inc\migration_table_names;
+
 	public static function depends_on()
 	{
 		return [
@@ -34,7 +36,7 @@ class version_2_0_2 extends \phpbb\db\migration\migration
 	{
 		return [
 			'drop_columns' => [
-				$this->table_prefix . 'kb_src_wrdmtch' => [
+				$this->kb_table('pmkb_wordmatch') => [
 					'reply_id',
 				],
 			],

@@ -25,21 +25,21 @@ def rows(sql, parameters=()):
 def snapshot():
     """Read the article, its revision, co-authors, and audit-entry count."""
     return {
-        "article": rows("SELECT * FROM phpbb_kb_articles WHERE article_id=2")[
+        "article": rows("SELECT * FROM phpbb_pmkb_articles WHERE article_id=2")[
             0
         ],
         "revisions": rows(
-            "SELECT * FROM phpbb_kb_article_revisions WHERE article_id=2"
+            "SELECT * FROM phpbb_pmkb_art_revisions WHERE article_id=2"
         ),
         "coauthors": rows(
             (
-                "SELECT * FROM phpbb_kb_article_co_authors WHERE article_id=2"
+                "SELECT * FROM phpbb_pmkb_art_co_authors WHERE article_id=2"
                 " ORDER BY author_type,author_ref_id"
             )
         ),
         "logs": db.execute(
             (
-                "SELECT COUNT(*) FROM phpbb_kb_log WHERE log_operation='LOG_L"
+                "SELECT COUNT(*) FROM phpbb_pmkb_log WHERE log_operation='LOG_L"
                 "IBRARY_CHANGED_AUTHOR'"
             )
         ).fetchone()[0],
@@ -64,8 +64,8 @@ if operation == "prepare":
     if not moderator or not original["revisions"] or not teams:
         raise SystemExit("Build the board with the updated KB seed script")
     grant = db.execute(
-        "SELECT u.auth_setting FROM phpbb_kb_users u "
-        "JOIN phpbb_kb_options o ON o.auth_option_id=u.auth_option_id "
+        "SELECT u.auth_setting FROM phpbb_pmkb_users u "
+        "JOIN phpbb_pmkb_options o ON o.auth_option_id=u.auth_option_id "
         "WHERE u.user_id=? AND u.category_id=? "
         "AND o.auth_option='kb_m_change_author'",
         (moderator[0], original["article"]["article_category_id"]),
@@ -83,26 +83,26 @@ elif operation == "restore":
         article = original["article"]
         db.execute(
             (
-                "UPDATE phpbb_kb_articles SET author_id=?,author_type=?,autho"
+                "UPDATE phpbb_pmkb_articles SET author_id=?,author_type=?,autho"
                 "r=? WHERE article_id=2"
             ),
             (article["author_id"], article["author_type"], article["author"]),
         )
         db.execute(
-            "DELETE FROM phpbb_kb_article_co_authors WHERE article_id=2"
+            "DELETE FROM phpbb_pmkb_art_co_authors WHERE article_id=2"
         )
         for row in original["coauthors"]:
             db.execute(
-                "INSERT INTO phpbb_kb_article_co_authors VALUES (?,?,?)",
+                "INSERT INTO phpbb_pmkb_art_co_authors VALUES (?,?,?)",
                 tuple(row.values()),
             )
     with db:
-        db.execute("DELETE FROM phpbb_kb_article_revisions WHERE article_id=2")
+        db.execute("DELETE FROM phpbb_pmkb_art_revisions WHERE article_id=2")
         for revision in original["revisions"]:
             columns = ",".join(revision)
             placeholders = ",".join("?" for _ in revision)
             db.execute(
-                f"INSERT INTO phpbb_kb_article_revisions ({columns}) "
+                f"INSERT INTO phpbb_pmkb_art_revisions ({columns}) "
                 f"VALUES ({placeholders})",
                 tuple(revision.values()),
             )

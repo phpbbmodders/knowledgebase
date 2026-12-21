@@ -15,7 +15,7 @@ require_once dirname(__DIR__) . '/migrations/version_2_0_16.php';
 
 class kb_markdown_migration_test extends \PHPUnit\Framework\TestCase
 {
-	private const TABLES = ['kb_articles', 'kb_article_revisions', 'kb_article_draft_edits'];
+	private const TABLES = ['pmkb_articles', 'pmkb_art_revisions', 'pmkb_art_draft_edits'];
 
 	private $db;
 	private $tools;

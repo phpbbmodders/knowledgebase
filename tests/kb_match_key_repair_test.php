@@ -20,7 +20,7 @@ require_once dirname(__DIR__) . '/migrations/version_2_0_25.php';
  */
 class kb_match_key_repair_test extends \PHPUnit\Framework\TestCase
 {
-	private const TABLE = 'phpbb_kb_src_wrdmtch';
+	private const TABLE = 'phpbb_pmkb_wordmatch';
 
 	private function migration($db): version_2_0_25
 	{
@@ -70,13 +70,13 @@ class kb_match_key_repair_test extends \PHPUnit\Framework\TestCase
 	public function test_the_three_column_key_on_mysql_is_replaced_by_the_four_column_one()
 	{
 		$queries = [];
-		$rows = $this->mysql_rows(['kbsrcwrdmt_un_mtch' => ['article_id', 'word_id', 'title_match'], 'word_id' => ['word_id']]);
+		$rows = $this->mysql_rows(['pmkbwrdmtc_un_mtch' => ['article_id', 'word_id', 'title_match'], 'word_id' => ['word_id']]);
 		$this->migration($this->fake_db('mysqli', ['*' => $rows], $queries))->ensure_match_key();
 
 		$this->assertSame([
-			'SHOW INDEX FROM phpbb_kb_src_wrdmtch',
-			'ALTER TABLE phpbb_kb_src_wrdmtch DROP INDEX kbsrcwrdmt_un_mtch',
-			'ALTER TABLE phpbb_kb_src_wrdmtch ADD UNIQUE un_mtch (article_id, word_id, title_match, descr_match) USING BTREE',
+			'SHOW INDEX FROM phpbb_pmkb_wordmatch',
+			'ALTER TABLE phpbb_pmkb_wordmatch DROP INDEX pmkbwrdmtc_un_mtch',
+			'ALTER TABLE phpbb_pmkb_wordmatch ADD UNIQUE un_mtch (article_id, word_id, title_match, descr_match) USING BTREE',
 		], $queries);
 	}
 
@@ -84,21 +84,21 @@ class kb_match_key_repair_test extends \PHPUnit\Framework\TestCase
 	{
 		$queries = [];
 		$rows = [
-			['indexname' => 'kbsrcwrdmt_article_id', 'indexdef' => 'CREATE INDEX kbsrcwrdmt_article_id ON public.phpbb_kb_src_wrdmtch USING btree (article_id)'],
-			['indexname' => 'kbsrcwrdmt_un_mtch', 'indexdef' => 'CREATE UNIQUE INDEX kbsrcwrdmt_un_mtch ON public.phpbb_kb_src_wrdmtch USING btree (article_id, word_id, title_match)'],
+			['indexname' => 'pmkbwrdmtc_article_id', 'indexdef' => 'CREATE INDEX pmkbwrdmtc_article_id ON public.phpbb_pmkb_wordmatch USING btree (article_id)'],
+			['indexname' => 'pmkbwrdmtc_un_mtch', 'indexdef' => 'CREATE UNIQUE INDEX pmkbwrdmtc_un_mtch ON public.phpbb_pmkb_wordmatch USING btree (article_id, word_id, title_match)'],
 		];
 		$this->migration($this->fake_db('postgres', ['*' => $rows], $queries))->ensure_match_key();
 
 		$this->assertSame([
-			"SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'phpbb_kb_src_wrdmtch'",
-			'DROP INDEX kbsrcwrdmt_un_mtch',
-			'CREATE UNIQUE INDEX un_mtch ON phpbb_kb_src_wrdmtch (article_id, word_id, title_match, descr_match)',
+			"SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'phpbb_pmkb_wordmatch'",
+			'DROP INDEX pmkbwrdmtc_un_mtch',
+			'CREATE UNIQUE INDEX un_mtch ON phpbb_pmkb_wordmatch (article_id, word_id, title_match, descr_match)',
 		], $queries);
 	}
 
 	public function test_a_board_that_already_has_the_four_column_key_is_left_alone()
 	{
-		foreach ([['mysqli', $this->mysql_rows(['un_mtch' => ['article_id', 'word_id', 'title_match', 'descr_match']])], ['postgres', [['indexname' => 'un_mtch', 'indexdef' => 'CREATE UNIQUE INDEX un_mtch ON public.phpbb_kb_src_wrdmtch USING btree (article_id, word_id, title_match, descr_match)']]]] as [$layer, $rows])
+		foreach ([['mysqli', $this->mysql_rows(['un_mtch' => ['article_id', 'word_id', 'title_match', 'descr_match']])], ['postgres', [['indexname' => 'un_mtch', 'indexdef' => 'CREATE UNIQUE INDEX un_mtch ON public.phpbb_pmkb_wordmatch USING btree (article_id, word_id, title_match, descr_match)']]]] as [$layer, $rows])
 		{
 			$queries = [];
 			$this->migration($this->fake_db($layer, ['*' => $rows], $queries))->ensure_match_key();
@@ -113,7 +113,7 @@ class kb_match_key_repair_test extends \PHPUnit\Framework\TestCase
 		$rows = $this->mysql_rows(['un_other' => ['author_id']]);
 		$this->migration($this->fake_db('mysqli', ['*' => $rows], $queries))->ensure_match_key();
 
-		$this->assertSame(['SHOW INDEX FROM phpbb_kb_src_wrdmtch', 'ALTER TABLE phpbb_kb_src_wrdmtch ADD UNIQUE un_mtch (article_id, word_id, title_match, descr_match) USING BTREE'], $queries);
+		$this->assertSame(['SHOW INDEX FROM phpbb_pmkb_wordmatch', 'ALTER TABLE phpbb_pmkb_wordmatch ADD UNIQUE un_mtch (article_id, word_id, title_match, descr_match) USING BTREE'], $queries);
 	}
 
 	public function test_a_database_this_does_not_read_is_left_as_it_is()
@@ -133,8 +133,8 @@ class kb_match_key_repair_test extends \PHPUnit\Framework\TestCase
 		$db = new \phpbb\db\driver\sqlite3();
 		$this->assertTrue($db->sql_connect(':memory:', '', '', ''));
 		$db->sql_query('CREATE TABLE ' . self::TABLE . ' (article_id INTEGER, word_id INTEGER, title_match INTEGER, descr_match INTEGER)');
-		$db->sql_query('CREATE UNIQUE INDEX kbsrcwrdmt_un_mtch ON ' . self::TABLE . ' (article_id, word_id, title_match)');
-		$db->sql_query('CREATE INDEX kbsrcwrdmt_word_id ON ' . self::TABLE . ' (word_id)');
+		$db->sql_query('CREATE UNIQUE INDEX pmkbwrdmtc_un_mtch ON ' . self::TABLE . ' (article_id, word_id, title_match)');
+		$db->sql_query('CREATE INDEX pmkbwrdmtc_word_id ON ' . self::TABLE . ' (word_id)');
 		$db->sql_query('INSERT INTO ' . self::TABLE . ' VALUES (1, 7, 0, 0)');
 
 		// The symptom: the same word as a description match of the same article is refused

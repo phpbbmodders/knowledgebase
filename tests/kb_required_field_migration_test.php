@@ -19,7 +19,7 @@ class kb_required_field_migration_test extends \PHPUnit\Framework\TestCase
 	{
 		$db = $this->createMock(\phpbb\db\driver\driver_interface::class);
 		$tools = $this->createMock(\phpbb\db\tools\tools_interface::class);
-		$tools->method('sql_column_exists')->with('phpbb_kb_fields', 'field_required')->willReturn($column_exists);
+		$tools->method('sql_column_exists')->with('phpbb_pmkb_fields', 'field_required')->willReturn($column_exists);
 
 		return new version_2_0_19(new \phpbb\config\config([]), $db, $tools, '', 'php', 'phpbb_', []);
 	}
@@ -28,8 +28,8 @@ class kb_required_field_migration_test extends \PHPUnit\Framework\TestCase
 	{
 		$migration = $this->migration(false);
 
-		$this->assertSame(['add_columns' => ['phpbb_kb_fields' => ['field_required' => ['BOOL', 0]]]], $migration->update_schema());
-		$this->assertSame(['drop_columns' => ['phpbb_kb_fields' => ['field_required']]], $migration->revert_schema());
+		$this->assertSame(['add_columns' => ['phpbb_pmkb_fields' => ['field_required' => ['BOOL', 0]]]], $migration->update_schema());
+		$this->assertSame(['drop_columns' => ['phpbb_pmkb_fields' => ['field_required']]], $migration->revert_schema());
 		$this->assertSame([['config.update', ['kb_version', '2.0.19']]], $migration->update_data());
 		$this->assertSame(['\phpbbmodders\knowledgebase\migrations\version_2_0_18'], version_2_0_19::depends_on());
 	}

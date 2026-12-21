@@ -12,6 +12,8 @@ namespace phpbbmodders\knowledgebase\migrations;
 
 class version_2_0_31 extends \phpbb\db\migration\migration
 {
+	use \phpbbmodders\knowledgebase\inc\migration_table_names;
+
 	/** Columns of the unique search-match index, as version_2_0_15 intended them */
 	const MATCH_INDEX_COLUMNS = ['article_id', 'word_id', 'title_match', 'descr_match'];
 
@@ -36,7 +38,7 @@ class version_2_0_31 extends \phpbb\db\migration\migration
 	}
 
 	/**
-	 * Drop and re-create the un_mtch unique index on kb_src_wrdmtch.
+	 * Drop and re-create the un_mtch unique index on the word match table.
 	 *
 	 * version_2_0_15 drops and re-adds this index in one schema change. phpBB
 	 * 4.0's Doctrine-based database tools apply that as a single diff in which
@@ -49,7 +51,7 @@ class version_2_0_31 extends \phpbb\db\migration\migration
 	 */
 	public function rebuild_match_index(): void
 	{
-		$table = $this->table_prefix . 'kb_src_wrdmtch';
+		$table = $this->kb_table('pmkb_wordmatch');
 		if (!$this->db_tools->sql_table_exists($table) || !$this->db_tools->sql_column_exists($table, 'descr_match'))
 		{
 			return;
@@ -82,7 +84,7 @@ class version_2_0_31 extends \phpbb\db\migration\migration
 		$stored_name = 'un_mtch';
 		if ($this->db_tools instanceof \phpbb\db\tools\doctrine)
 		{
-			$stored_name = \phpbb\db\doctrine\table_helper::generate_shortname('kb_src_wrdmtch') . '_un_mtch';
+			$stored_name = \phpbb\db\doctrine\table_helper::generate_shortname(substr($table, strlen($this->table_prefix))) . '_un_mtch';
 		}
 
 		if ($this->db_tools->sql_unique_index_exists($table, $stored_name))

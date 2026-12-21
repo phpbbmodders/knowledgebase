@@ -24,13 +24,13 @@ class kb_acp_delete_field_test extends \PHPUnit\Framework\TestCase
 		$GLOBALS['kb_test_confirm_hidden'] = null;
 		$this->db = new \phpbb\db\driver\sqlite3();
 		$this->assertTrue($this->db->sql_connect(':memory:', '', '', ''));
-		$this->db->sql_query('CREATE TABLE phpbb_kb_fields (field_id INTEGER PRIMARY KEY, field_key VARCHAR(100), field_name VARCHAR(255))');
-		$this->db->sql_query('CREATE TABLE phpbb_kb_field_values (value_id INTEGER PRIMARY KEY, field_id INTEGER, value_label VARCHAR(255))');
-		$this->db->sql_query('CREATE TABLE phpbb_kb_article_field_values (article_id INTEGER, value_id INTEGER, PRIMARY KEY (article_id, value_id))');
-		$this->db->sql_query("INSERT INTO phpbb_kb_fields VALUES (1, 'version', 'phpBB Version'), (2, 'audience', 'Audience')");
-		$this->db->sql_query("INSERT INTO phpbb_kb_field_values VALUES (10, 1, '3.3.x'), (20, 2, 'Users'), (21, 2, 'Admins'), (22, 2, 'Devs')");
+		$this->db->sql_query('CREATE TABLE phpbb_pmkb_fields (field_id INTEGER PRIMARY KEY, field_key VARCHAR(100), field_name VARCHAR(255))');
+		$this->db->sql_query('CREATE TABLE phpbb_pmkb_field_values (value_id INTEGER PRIMARY KEY, field_id INTEGER, value_label VARCHAR(255))');
+		$this->db->sql_query('CREATE TABLE phpbb_pmkb_art_field_values (article_id INTEGER, value_id INTEGER, PRIMARY KEY (article_id, value_id))');
+		$this->db->sql_query("INSERT INTO phpbb_pmkb_fields VALUES (1, 'version', 'phpBB Version'), (2, 'audience', 'Audience')");
+		$this->db->sql_query("INSERT INTO phpbb_pmkb_field_values VALUES (10, 1, '3.3.x'), (20, 2, 'Users'), (21, 2, 'Admins'), (22, 2, 'Devs')");
 		// Articles 100 and 101 carry Audience values (101 two of them), 100 also the version.
-		$this->db->sql_query('INSERT INTO phpbb_kb_article_field_values VALUES (100, 10), (100, 20), (101, 21), (101, 22)');
+		$this->db->sql_query('INSERT INTO phpbb_pmkb_art_field_values VALUES (100, 10), (100, 20), (101, 21), (101, 22)');
 	}
 
 	protected function tearDown(): void
@@ -42,11 +42,11 @@ class kb_acp_delete_field_test extends \PHPUnit\Framework\TestCase
 	private function controller(): acp_controller
 	{
 		$kb = $this->createMock(\phpbbmodders\knowledgebase\inc\functions_kb::class);
-		$kb->method('get_fields_table')->willReturn('phpbb_kb_fields');
-		$kb->method('get_field_values_table')->willReturn('phpbb_kb_field_values');
-		$kb->method('get_article_field_values_table')->willReturn('phpbb_kb_article_field_values');
+		$kb->method('get_fields_table')->willReturn('phpbb_pmkb_fields');
+		$kb->method('get_field_values_table')->willReturn('phpbb_pmkb_field_values');
+		$kb->method('get_article_field_values_table')->willReturn('phpbb_pmkb_art_field_values');
 		$kb->method('get_field')->willReturnCallback(function ($id) {
-			$result = $this->db->sql_query('SELECT * FROM phpbb_kb_fields WHERE field_id = ' . (int) $id);
+			$result = $this->db->sql_query('SELECT * FROM phpbb_pmkb_fields WHERE field_id = ' . (int) $id);
 			$row = $this->db->sql_fetchrow($result);
 			$this->db->sql_freeresult($result);
 
@@ -94,9 +94,9 @@ class kb_acp_delete_field_test extends \PHPUnit\Framework\TestCase
 		}
 
 		$this->assertSame(['action' => 'delete_field', 'field_id' => 2], $GLOBALS['kb_test_confirm_hidden']);
-		$this->assertSame(2, $this->total('SELECT COUNT(*) AS c FROM phpbb_kb_fields'));
-		$this->assertSame(4, $this->total('SELECT COUNT(*) AS c FROM phpbb_kb_field_values'));
-		$this->assertSame(4, $this->total('SELECT COUNT(*) AS c FROM phpbb_kb_article_field_values'));
+		$this->assertSame(2, $this->total('SELECT COUNT(*) AS c FROM phpbb_pmkb_fields'));
+		$this->assertSame(4, $this->total('SELECT COUNT(*) AS c FROM phpbb_pmkb_field_values'));
+		$this->assertSame(4, $this->total('SELECT COUNT(*) AS c FROM phpbb_pmkb_art_field_values'));
 		$this->assertSame([], $this->log_calls);
 	}
 
@@ -128,13 +128,13 @@ class kb_acp_delete_field_test extends \PHPUnit\Framework\TestCase
 			$this->assertStringContainsString('KB_FIELD_DELETED', $e->getMessage());
 		}
 
-		$this->assertSame(0, $this->total('SELECT COUNT(*) AS c FROM phpbb_kb_fields WHERE field_id = 2'));
-		$this->assertSame(0, $this->total('SELECT COUNT(*) AS c FROM phpbb_kb_field_values WHERE field_id = 2'));
-		$this->assertSame(1, $this->total('SELECT COUNT(*) AS c FROM phpbb_kb_fields WHERE field_id = 1'));
-		$this->assertSame(1, $this->total('SELECT COUNT(*) AS c FROM phpbb_kb_field_values WHERE field_id = 1'));
+		$this->assertSame(0, $this->total('SELECT COUNT(*) AS c FROM phpbb_pmkb_fields WHERE field_id = 2'));
+		$this->assertSame(0, $this->total('SELECT COUNT(*) AS c FROM phpbb_pmkb_field_values WHERE field_id = 2'));
+		$this->assertSame(1, $this->total('SELECT COUNT(*) AS c FROM phpbb_pmkb_fields WHERE field_id = 1'));
+		$this->assertSame(1, $this->total('SELECT COUNT(*) AS c FROM phpbb_pmkb_field_values WHERE field_id = 1'));
 		// Only the version tag on article 100 is left.
-		$this->assertSame(1, $this->total('SELECT COUNT(*) AS c FROM phpbb_kb_article_field_values'));
-		$this->assertSame(1, $this->total('SELECT COUNT(*) AS c FROM phpbb_kb_article_field_values WHERE article_id = 100 AND value_id = 10'));
+		$this->assertSame(1, $this->total('SELECT COUNT(*) AS c FROM phpbb_pmkb_art_field_values'));
+		$this->assertSame(1, $this->total('SELECT COUNT(*) AS c FROM phpbb_pmkb_art_field_values WHERE article_id = 100 AND value_id = 10'));
 	}
 
 	public function test_deleting_is_logged_with_the_fields_name()
@@ -161,7 +161,7 @@ class kb_acp_delete_field_test extends \PHPUnit\Framework\TestCase
 			$this->assertStringContainsString('KB_FIELD_NOT_FOUND', $e->getMessage());
 		}
 
-		$this->assertSame(2, $this->total('SELECT COUNT(*) AS c FROM phpbb_kb_fields'));
+		$this->assertSame(2, $this->total('SELECT COUNT(*) AS c FROM phpbb_pmkb_fields'));
 		$this->assertSame([], $this->log_calls);
 	}
 }

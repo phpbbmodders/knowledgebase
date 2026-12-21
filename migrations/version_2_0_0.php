@@ -14,6 +14,8 @@ namespace phpbbmodders\knowledgebase\migrations;
 
 class version_2_0_0 extends \phpbb\db\migration\migration
 {
+	use \phpbbmodders\knowledgebase\inc\migration_table_names;
+
 	public static function depends_on()
 	{
 		return [
@@ -35,7 +37,7 @@ class version_2_0_0 extends \phpbb\db\migration\migration
 	public function update_schema()
 	{
 		// Read config data from db
-		$sql = 'SELECT config_name, config_value FROM ' . $this->table_prefix . 'kb_config';
+		$sql = 'SELECT config_name, config_value FROM ' . $this->kb_table('pmkb_config');
 		$result = $this->db->sql_query($sql);
 		while ($row = $this->db->sql_fetchrow($result))
 		{
@@ -47,7 +49,7 @@ class version_2_0_0 extends \phpbb\db\migration\migration
 		// Drop table
 		return [
 			'drop_tables' => [
-				$this->table_prefix . 'kb_config',
+				$this->kb_table('pmkb_config'),
 			],
 		];
 	}
@@ -58,7 +60,7 @@ class version_2_0_0 extends \phpbb\db\migration\migration
 			// Add config data to config table
 			['config.add', ['kb_font_icon', 'book']],
 
-			// Create config from kb_config table
+			// Create config from pmkb_config table
 			['config.add', ['kb_allow_attachments', $this->config['allow_attachments']]],
 			['config.add', ['kb_allow_thumbnail', $this->config['thumbnail']]],
 			['config.add', ['kb_anounce', $this->config['anounce']]],

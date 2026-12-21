@@ -13,6 +13,8 @@ namespace phpbbmodders\knowledgebase\migrations;
 
 class version_2_0_15 extends \phpbb\db\migration\migration
 {
+	use \phpbbmodders\knowledgebase\inc\migration_table_names;
+
 	public static function depends_on()
 	{
 		return ['\phpbbmodders\knowledgebase\migrations\version_2_0_14'];
@@ -20,7 +22,7 @@ class version_2_0_15 extends \phpbb\db\migration\migration
 
 	public function update_schema()
 	{
-		$table = $this->table_prefix . 'kb_src_wrdmtch';
+		$table = $this->kb_table('pmkb_wordmatch');
 
 		// Replace the prefixed legacy index without deleting any search matches.
 		return [

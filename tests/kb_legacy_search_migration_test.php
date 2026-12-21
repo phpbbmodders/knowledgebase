@@ -60,9 +60,9 @@ class kb_legacy_search_migration_test extends \PHPUnit\Framework\TestCase
 
 	private function columns($index)
 	{
-		if ($this->tools instanceof \phpbb\db\tools\doctrine && $index === 'phpbb_kb_src_wrdmtch_un_mtch')
+		if ($this->tools instanceof \phpbb\db\tools\doctrine && $index === 'phpbb_pmkb_wordmatch_un_mtch')
 		{
-			$index = \phpbb\db\doctrine\table_helper::generate_shortname('kb_src_wrdmtch') . '_un_mtch';
+			$index = \phpbb\db\doctrine\table_helper::generate_shortname('pmkb_wordmatch') . '_un_mtch';
 		}
 		$result = $this->db->sql_query("PRAGMA index_info('" . $index . "')");
 		$columns = array_column($this->db->sql_fetchrowset($result), 'name');
@@ -110,22 +110,22 @@ class kb_legacy_search_migration_test extends \PHPUnit\Framework\TestCase
 	public function test_version_1_0_3_declares_every_column_drop_under_one_key()
 	{
 		$drops = $this->migration(version_1_0_3::class)->update_schema()['drop_columns'];
-		$this->assertSame(['reply_id'], $drops['phpbb_kb_src_wrdmtch']);
-		$this->assertSame(['bbcode_bitfield'], $drops['phpbb_kb_articles']);
+		$this->assertSame(['reply_id'], $drops['phpbb_pmkb_wordmatch']);
+		$this->assertSame(['bbcode_bitfield'], $drops['phpbb_pmkb_articles']);
 	}
 
 	public function test_version_1_0_3_alone_removes_reply_id_and_keeps_matches()
 	{
-		$table = 'phpbb_kb_src_wrdmtch';
+		$table = 'phpbb_pmkb_wordmatch';
 		$initial = $this->migration(version_1_0_0::class)->update_schema();
 		$this->tools->sql_create_table($table, $initial['add_tables'][$table]);
-		$this->db->sql_query('CREATE TABLE phpbb_kb_articles (article_id INTEGER, bbcode_bitfield TEXT, article_title TEXT)');
+		$this->db->sql_query('CREATE TABLE phpbb_pmkb_articles (article_id INTEGER, bbcode_bitfield TEXT, article_title TEXT)');
 		$this->db->sql_query('INSERT INTO ' . $table . ' (article_id, reply_id, word_id, title_match) VALUES (1, 5, 1, 0)');
 
 		$this->tools->perform_schema_changes($this->migration(version_1_0_3::class)->update_schema());
 
 		$this->assertFalse($this->tools->sql_column_exists($table, 'reply_id'));
-		$this->assertFalse($this->tools->sql_column_exists('phpbb_kb_articles', 'bbcode_bitfield'));
+		$this->assertFalse($this->tools->sql_column_exists('phpbb_pmkb_articles', 'bbcode_bitfield'));
 		$result = $this->db->sql_query('SELECT article_id, word_id, title_match FROM ' . $table);
 		$this->assertSame([['article_id' => 1, 'word_id' => 1, 'title_match' => 0]], $this->db->sql_fetchrowset($result));
 		$this->db->sql_freeresult($result);
@@ -134,10 +134,10 @@ class kb_legacy_search_migration_test extends \PHPUnit\Framework\TestCase
 	public function test_shipped_legacy_schema_upgrades_without_losing_matches()
 	{
 		$initial = $this->migration(version_1_0_0::class)->update_schema();
-		$table = 'phpbb_kb_src_wrdmtch';
+		$table = 'phpbb_pmkb_wordmatch';
 		$this->tools->sql_create_table($table, $initial['add_tables'][$table]);
-		$this->db->sql_query('CREATE TABLE phpbb_kb_articles (article_id INTEGER, bbcode_bitfield TEXT, article_title TEXT, article_body TEXT)');
-		$this->db->sql_query("INSERT INTO phpbb_kb_articles VALUES (1, '', 'Kept title', 'Kept body')");
+		$this->db->sql_query('CREATE TABLE phpbb_pmkb_articles (article_id INTEGER, bbcode_bitfield TEXT, article_title TEXT, article_body TEXT)');
+		$this->db->sql_query("INSERT INTO phpbb_pmkb_articles VALUES (1, '', 'Kept title', 'Kept body')");
 		$this->db->sql_query('INSERT INTO ' . $table . ' (article_id, reply_id, word_id, title_match) VALUES (1, 0, 1, 0)');
 		$this->assertSame(['article_id', 'word_id', 'title_match'], $this->columns($table . '_un_mtch'));
 		$this->db->sql_return_on_error(true);
@@ -159,7 +159,7 @@ class kb_legacy_search_migration_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame(['article_id', 'word_id', 'title_match', 'descr_match'], $this->columns($table . '_un_mtch'));
 		$this->assertSame(['\phpbbmodders\knowledgebase\migrations\version_2_0_14'], version_2_0_15::depends_on());
 		$this->assertSame([['config.update', ['kb_version', '2.0.15']]], $repair->update_data());
-		$this->assertArrayHasKey('phpbb_kb_article_draft_edits', $this->migration(version_2_0_13::class)->update_schema()['add_tables']);
+		$this->assertArrayHasKey('phpbb_pmkb_art_draft_edits', $this->migration(version_2_0_13::class)->update_schema()['add_tables']);
 		$this->db->sql_query('INSERT INTO ' . $table . ' (article_id, word_id, title_match, descr_match) VALUES (1, 1, 0, 1)');
 		$this->tools->perform_schema_changes($repair->update_schema());
 		$result = $this->db->sql_query('SELECT article_id, word_id, title_match, descr_match FROM ' . $table . ' ORDER BY descr_match');
@@ -168,14 +168,14 @@ class kb_legacy_search_migration_test extends \PHPUnit\Framework\TestCase
 			['article_id' => 1, 'word_id' => 1, 'title_match' => 0, 'descr_match' => 1],
 		], $this->db->sql_fetchrowset($result));
 		$this->db->sql_freeresult($result);
-		$result = $this->db->sql_query('SELECT article_title, article_body FROM phpbb_kb_articles');
+		$result = $this->db->sql_query('SELECT article_title, article_body FROM phpbb_pmkb_articles');
 		$this->assertSame(['article_title' => 'Kept title', 'article_body' => 'Kept body'], $this->db->sql_fetchrow($result));
 		$this->db->sql_freeresult($result);
 	}
 
 	public function test_repair_does_not_drop_an_unprefixed_index_owned_by_another_table()
 	{
-		$table = 'phpbb_kb_src_wrdmtch';
+		$table = 'phpbb_pmkb_wordmatch';
 		$initial = $this->migration(version_1_0_0::class)->update_schema();
 		$this->tools->sql_create_table($table, $initial['add_tables'][$table]);
 		$this->db->sql_query('ALTER TABLE ' . $table . ' ADD COLUMN descr_match INTEGER NOT NULL DEFAULT 0');

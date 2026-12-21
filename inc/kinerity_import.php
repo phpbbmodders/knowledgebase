@@ -10,32 +10,27 @@
 
 namespace phpbbmodders\knowledgebase\inc;
 
-use phpbb\config\config;
 use phpbb\db\driver\driver_interface;
 use phpbb\db\migration\exception as migration_exception;
 use phpbb\db\tools\tools_interface;
 
 /**
- * Moves a board's data from the kinerity/knowledgebase extension into this one.
+ * Imports a board's data from the kinerity/knowledgebase extension into this one.
  *
- * kinerity/knowledgebase uses the table names kb_articles and kb_categories
- * too, with different columns, so its tables are first copied to backup tables
- * (kb_kinerity_*) and dropped, before this extension creates its own
- * (set_aside(), run by migration kinerity_tables_set_aside ahead of
- * version_1_0_0). Once this extension's tables exist, the categories and
- * articles are converted from the backup tables in small batches
- * (import_categories(), import_articles()), and finish() fixes the counters,
- * carries over the board-wide permissions and removes what kinerity registered
- * on the board. The backup tables stay as they are, as a backup.
+ * kinerity's tables are only read, never changed or dropped: set_aside(), run
+ * by migration kinerity_tables_set_aside, copies them to working tables
+ * (kb_kinerity_*). Once this extension's tables exist, the categories and
+ * articles are converted from those copies in small batches
+ * (import_categories(), import_articles()), and finish() fixes the counters
+ * and carries over the board-wide permissions. kinerity itself, with its
+ * tables, permissions and modules, is removed afterwards by the admin, with
+ * Delete data under Manage extensions.
  *
- * Each backup row records the id it was given in this extension (kb_new_id),
+ * Each copied row records the id it was given in this extension (kb_new_id),
  * so an import that stops part way carries on where it stopped.
  */
 class kinerity_import
 {
-	/** The package this class converts from. */
-	public const ORIGINAL_EXTENSION = 'kinerity/knowledgebase';
-
 	/** Categories converted per call of import_categories(). */
 	public const CATEGORY_BATCH = 200;
 
@@ -76,25 +71,6 @@ class kinerity_import
 		'a_kb_manage' => 'a_manage_kb',
 	];
 
-	/** Every permission kinerity added, removed once the import is done. */
-	public const KINERITY_PERMISSIONS = [
-		'u_kb_read', 'u_kb_post', 'u_kb_edit', 'u_kb_delete', 'u_kb_noapprove',
-		'm_kb_edit', 'm_kb_delete', 'm_kb_approve', 'm_kb_chgposter',
-		'a_kb_manage',
-	];
-
-	/** Board settings kinerity added. None has an equivalent here. */
-	public const KINERITY_CONFIG = ['knowledgebase_enable', 'knowledgebase_header_link', 'knowledgebase_font_icon'];
-
-	/** Notification types kinerity registered. */
-	public const KINERITY_NOTIFICATION_TYPES = [
-		'kinerity.knowledgebase.notification.type.approve_article',
-		'kinerity.knowledgebase.notification.type.article_in_queue',
-		'kinerity.knowledgebase.notification.type.delete_article',
-		'kinerity.knowledgebase.notification.type.deny_article',
-		'kinerity.knowledgebase.notification.type.disapprove_article',
-	];
-
 	/**
 	 * kb_new_id of a backup row a request has claimed but not converted yet,
 	 * never a real id. Only ever seen inside that request's transaction.
@@ -110,18 +86,33 @@ class kinerity_import
 	protected string $table_prefix;
 	protected string $language;
 
+	/** @var \ArrayAccess|array The board's settings, for this extension's table names */
+	protected $config;
+
 	/**
-	 * @param driver_interface $db
-	 * @param tools_interface  $db_tools
-	 * @param string           $table_prefix The board's table prefix, such as phpbb_
-	 * @param string           $language     The board's default language, for the text it writes
+	 * @param driver_interface   $db
+	 * @param tools_interface    $db_tools
+	 * @param string             $table_prefix The board's table prefix, such as phpbb_
+	 * @param string             $language     The board's default language, for the text it writes
+	 * @param \ArrayAccess|array $config       The board's settings; a board whose tables still have
+	 *                                         their old names (legacy_tables) is imported into those
 	 */
-	public function __construct(driver_interface $db, tools_interface $db_tools, string $table_prefix, string $language = 'en')
+	public function __construct(driver_interface $db, tools_interface $db_tools, string $table_prefix, string $language = 'en', $config = [])
 	{
 		$this->db = $db;
 		$this->db_tools = $db_tools;
 		$this->table_prefix = $table_prefix;
 		$this->language = $language;
+		$this->config = $config;
+	}
+
+	/**
+	 * @param string $name One of this extension's tables, by its pmkb_* name
+	 * @return string The full table name on this board
+	 */
+	protected function table(string $name): string
+	{
+		return legacy_tables::name($this->config, $this->table_prefix, $name);
 	}
 
 	/**
@@ -136,7 +127,7 @@ class kinerity_import
 	}
 
 	/**
-	 * Table names: kinerity's own, and the backup copy each is moved to.
+	 * Table names: kinerity's own, and the working copy the import reads.
 	 *
 	 * @return array<string, array{original: string, backup: string}>
 	 */
@@ -181,7 +172,7 @@ class kinerity_import
 
 	/**
 	 * Whether this board has kinerity data waiting in, or already converted
-	 * from, the backup tables.
+	 * from, the working copies.
 	 *
 	 * @return bool
 	 */
@@ -192,12 +183,11 @@ class kinerity_import
 	}
 
 	/**
-	 * Copy each kinerity table to its backup table, check every row arrived,
-	 * and only then drop the original, so this extension can create its own
-	 * tables of the same name. A table already moved is left alone; on a board
-	 * that never ran kinerity nothing happens.
+	 * Copy each kinerity table to its working copy and check every row
+	 * arrived. kinerity's own tables are left as they are. On a board that
+	 * never ran kinerity nothing happens.
 	 *
-	 * @throws migration_exception When a copy does not hold every row; the original is kept
+	 * @throws migration_exception When a copy does not hold every row
 	 */
 	public function set_aside(): void
 	{
@@ -214,7 +204,7 @@ class kinerity_import
 				$this->db_tools->sql_create_table($names['backup'], $this->backup_schema($key));
 			}
 
-			// Leftovers of an earlier attempt that stopped before the drop
+			// Leftovers of an earlier attempt
 			$this->db->sql_query('DELETE FROM ' . $names['backup']);
 
 			// kinerity 1.0.x has no article_edit_name column yet
@@ -232,28 +222,8 @@ class kinerity_import
 			$backup_rows = $this->count_rows($names['backup']);
 			if ($original_rows !== $backup_rows)
 			{
-				throw new migration_exception('The Knowledge Base copied ' . $backup_rows . ' of the ' . $original_rows . ' rows of ' . $names['original'] . ' into ' . $names['backup'] . '. Nothing was removed; enable the extension again to retry.');
+				throw new migration_exception('The Knowledge Base copied ' . $backup_rows . ' of the ' . $original_rows . ' rows of ' . $names['original'] . ' into ' . $names['backup'] . '. Enable the extension again to retry.');
 			}
-
-			$this->db_tools->sql_table_drop($names['original']);
-			$this->drop_leftover_sequence($names['original']);
-		}
-	}
-
-	/**
-	 * On PostgreSQL, phpBB 3.3 gives an auto-increment column a sequence named
-	 * after its table that dropping the table does not always remove (phpBB
-	 * 4.0's database tools leave it). This extension's table of the same name
-	 * would then fail to create its own, so the dropped table's goes too.
-	 *
-	 * @param string $table A table that has just been dropped
-	 * @return void
-	 */
-	protected function drop_leftover_sequence(string $table): void
-	{
-		if ($this->db->get_sql_layer() === 'postgres')
-		{
-			$this->db->sql_query('DROP SEQUENCE IF EXISTS ' . $table . '_seq');
 		}
 	}
 
@@ -277,7 +247,7 @@ class kinerity_import
 		{
 			// This extension's tables are new when the import runs, so this
 			// is 0; a board that already has categories keeps them first.
-			$state['offset'] = $this->max_value($this->table_prefix . 'kb_categories', 'right_id');
+			$state['offset'] = $this->max_value($this->table('pmkb_categories'), 'right_id');
 		}
 
 		// The whole tree (ids and bounds only) to find each category's parent
@@ -347,7 +317,7 @@ class kinerity_import
 				'category_details' => self::category_details((string) $row['category_description']),
 				'number_articles'  => 0,
 			];
-			$this->db->sql_query('INSERT INTO ' . $this->table_prefix . 'kb_categories ' . $this->db->sql_build_array('INSERT', $sql_ary));
+			$this->db->sql_query('INSERT INTO ' . $this->table('pmkb_categories') . ' ' . $this->db->sql_build_array('INSERT', $sql_ary));
 			$new_id = (int) $this->db->sql_nextid();
 			$new_ids[$old_id] = $new_id;
 
@@ -457,7 +427,7 @@ class kinerity_import
 				'article_body'        => (string) $row['article_text'],
 				'views'               => (int) $row['article_views'],
 			];
-			$this->db->sql_query('INSERT INTO ' . $this->table_prefix . 'kb_articles ' . $this->db->sql_build_array('INSERT', $sql_ary));
+			$this->db->sql_query('INSERT INTO ' . $this->table('pmkb_articles') . ' ' . $this->db->sql_build_array('INSERT', $sql_ary));
 			$new_id = (int) $this->db->sql_nextid();
 
 			$cross_listed = [];
@@ -467,7 +437,7 @@ class kinerity_import
 			}
 			if ($cross_listed)
 			{
-				$this->db->sql_multi_insert($this->table_prefix . 'kb_article_categories', $cross_listed);
+				$this->db->sql_multi_insert($this->table('pmkb_art_categories'), $cross_listed);
 			}
 
 			$this->db->sql_query('UPDATE ' . $names['articles']['backup'] . '
@@ -500,20 +470,14 @@ class kinerity_import
 	}
 
 	/**
-	 * After the categories and articles: set each category's article count,
-	 * carry kinerity's board-wide read and admin permissions over to this
-	 * extension's, and remove kinerity's settings, notification types and
-	 * extension entry. kinerity's permissions and ACP modules are removed by
-	 * the migration with phpBB's own tools afterwards.
+	 * After the categories and articles: set each category's article count
+	 * and carry kinerity's board-wide read and admin permissions over to this
+	 * extension's. Nothing of kinerity's is removed: the admin does that with
+	 * Delete data under Manage extensions, once the import is checked.
 	 *
-	 * kinerity's migration records are kept on purpose: without them,
-	 * enabling kinerity again would re-run its first migration, which fails on
-	 * this extension's tables and then drops them when phpBB reverts it.
-	 *
-	 * @param config $config
 	 * @return void
 	 */
-	public function finish(config $config): void
+	public function finish(): void
 	{
 		if (!$this->has_backup())
 		{
@@ -522,19 +486,6 @@ class kinerity_import
 
 		$this->update_article_counts();
 		$this->copy_global_permissions();
-
-		foreach (self::KINERITY_CONFIG as $name)
-		{
-			if (isset($config[$name]))
-			{
-				$config->delete($name);
-			}
-		}
-
-		$this->remove_notification_types();
-
-		$this->db->sql_query('DELETE FROM ' . $this->table_prefix . "ext
-			WHERE ext_name = '" . $this->db->sql_escape(self::ORIGINAL_EXTENSION) . "'");
 	}
 
 	/**
@@ -787,7 +738,7 @@ class kinerity_import
 	{
 		// One already made by an earlier or a parallel request is used again
 		$result = $this->db->sql_query_limit('SELECT category_id
-			FROM ' . $this->table_prefix . "kb_categories
+			FROM ' . $this->table('pmkb_categories') . "
 			WHERE category_name = '" . $this->db->sql_escape($this->fallback_category_name()) . "'
 				AND parent_id = 0
 			ORDER BY category_id", 1);
@@ -798,7 +749,7 @@ class kinerity_import
 			return $existing;
 		}
 
-		$right = $this->max_value($this->table_prefix . 'kb_categories', 'right_id');
+		$right = $this->max_value($this->table('pmkb_categories'), 'right_id');
 
 		$sql_ary = [
 			'parent_id'        => 0,
@@ -809,7 +760,7 @@ class kinerity_import
 			'category_details' => '',
 			'number_articles'  => 0,
 		];
-		$this->db->sql_query('INSERT INTO ' . $this->table_prefix . 'kb_categories ' . $this->db->sql_build_array('INSERT', $sql_ary));
+		$this->db->sql_query('INSERT INTO ' . $this->table('pmkb_categories') . ' ' . $this->db->sql_build_array('INSERT', $sql_ary));
 		$category_id = (int) $this->db->sql_nextid();
 
 		$this->insert_category_permissions($category_id, $this->category_grants());
@@ -944,7 +895,7 @@ class kinerity_import
 
 			if ($rows)
 			{
-				$this->db->sql_multi_insert($this->table_prefix . 'kb_' . $type, $rows);
+				$this->db->sql_multi_insert($this->table('pmkb_' . $type), $rows);
 			}
 		}
 	}
@@ -1034,7 +985,7 @@ class kinerity_import
 	{
 		$counts = [];
 		$sql = 'SELECT article_category_id, COUNT(article_id) AS articles
-			FROM ' . $this->table_prefix . 'kb_articles
+			FROM ' . $this->table('pmkb_articles') . '
 			GROUP BY article_category_id';
 		$result = $this->db->sql_query($sql);
 		while ($row = $this->db->sql_fetchrow($result))
@@ -1044,7 +995,7 @@ class kinerity_import
 		$this->db->sql_freeresult($result);
 
 		$sql = 'SELECT category_id, number_articles
-			FROM ' . $this->table_prefix . 'kb_categories';
+			FROM ' . $this->table('pmkb_categories');
 		$result = $this->db->sql_query($sql);
 		$categories = $this->db->sql_fetchrowset($result);
 		$this->db->sql_freeresult($result);
@@ -1054,42 +1005,11 @@ class kinerity_import
 			$count = min($counts[(int) $row['category_id']] ?? 0, self::MAX_ARTICLE_COUNT);
 			if ($count !== (int) $row['number_articles'])
 			{
-				$this->db->sql_query('UPDATE ' . $this->table_prefix . 'kb_categories
+				$this->db->sql_query('UPDATE ' . $this->table('pmkb_categories') . '
 					SET number_articles = ' . $count . '
 					WHERE category_id = ' . (int) $row['category_id']);
 			}
 		}
-	}
-
-	/**
-	 * Remove kinerity's notification types with the notifications and user
-	 * settings that use them; its classes are gone, so phpBB could not show them.
-	 *
-	 * @return void
-	 */
-	protected function remove_notification_types(): void
-	{
-		$type_ids = [];
-		$sql = 'SELECT notification_type_id
-			FROM ' . $this->table_prefix . 'notification_types
-			WHERE ' . $this->db->sql_in_set('notification_type_name', self::KINERITY_NOTIFICATION_TYPES);
-		$result = $this->db->sql_query($sql);
-		while ($row = $this->db->sql_fetchrow($result))
-		{
-			$type_ids[] = (int) $row['notification_type_id'];
-		}
-		$this->db->sql_freeresult($result);
-
-		if ($type_ids)
-		{
-			$this->db->sql_query('DELETE FROM ' . $this->table_prefix . 'notifications
-				WHERE ' . $this->db->sql_in_set('notification_type_id', $type_ids));
-			$this->db->sql_query('DELETE FROM ' . $this->table_prefix . 'notification_types
-				WHERE ' . $this->db->sql_in_set('notification_type_id', $type_ids));
-		}
-
-		$this->db->sql_query('DELETE FROM ' . $this->table_prefix . 'user_notifications
-			WHERE ' . $this->db->sql_in_set('item_type', self::KINERITY_NOTIFICATION_TYPES));
 	}
 
 	/**
@@ -1101,7 +1021,7 @@ class kinerity_import
 	{
 		$ids = [];
 		$sql = 'SELECT auth_option_id, auth_option
-			FROM ' . $this->table_prefix . 'kb_options';
+			FROM ' . $this->table('pmkb_options');
 		$result = $this->db->sql_query($sql);
 		while ($row = $this->db->sql_fetchrow($result))
 		{

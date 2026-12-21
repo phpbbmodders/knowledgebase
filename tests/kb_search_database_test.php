@@ -52,24 +52,24 @@ class kb_search_database_test extends \PHPUnit\Framework\TestCase
 		}
 		$this->class = $engine === 'mysql' ? kb_fulltext_mysql::class : kb_fulltext_postgres::class;
 		$this->config = new \phpbb\config\config(['fulltext_postgres_ts_name' => 'english', 'search_block_size' => 100, 'num_posts' => 99, 'kb_num_articles' => 3]);
-		foreach (['phpbb_kb_articles', 'phpbb_kb_search_results', 'phpbb_kb_src_wrdlist', 'phpbb_kb_src_wrdmtch', 'phpbb_kb_article_categories', SEARCH_RESULTS_TABLE] as $table)
+		foreach (['phpbb_pmkb_articles', 'phpbb_pmkb_search_results', 'phpbb_pmkb_wordlist', 'phpbb_pmkb_wordmatch', 'phpbb_pmkb_art_categories', SEARCH_RESULTS_TABLE] as $table)
 		{
 			$this->query('DROP TABLE IF EXISTS ' . $table);
 			if ($engine === 'postgres') $this->query('DROP SEQUENCE IF EXISTS ' . $table . '_seq');
 		}
 		$old = new \phpbbmodders\knowledgebase\migrations\version_1_0_0($this->config, $this->db, $this->tools, '', 'php', 'phpbb_', []);
 		$schema = $old->update_schema()['add_tables'];
-		foreach (['phpbb_kb_articles', 'phpbb_kb_search_results', 'phpbb_kb_src_wrdlist', 'phpbb_kb_src_wrdmtch'] as $table)
+		foreach (['phpbb_pmkb_articles', 'phpbb_pmkb_search_results', 'phpbb_pmkb_wordlist', 'phpbb_pmkb_wordmatch'] as $table)
 		{
 			$this->tools->sql_create_table($table, $schema[$table]);
 		}
-		$this->query('CREATE TABLE phpbb_kb_article_categories (article_id INTEGER, category_id INTEGER)');
-		$this->query('INSERT INTO phpbb_kb_article_categories VALUES (1, 2)');
+		$this->query('CREATE TABLE phpbb_pmkb_art_categories (article_id INTEGER, category_id INTEGER)');
+		$this->query('INSERT INTO phpbb_pmkb_art_categories VALUES (1, 2)');
 		$this->query('CREATE TABLE ' . SEARCH_RESULTS_TABLE . ' (marker INTEGER)');
 		$this->query('INSERT INTO ' . SEARCH_RESULTS_TABLE . ' VALUES (123)');
 		foreach ([[1, 1, 2, "O'Brien"], [2, 0, 2, "O'Brien"], [3, 1, 3, 'Another author'], [4, 1, 1, "O'Brien"]] as $row)
 		{
-			$this->query('INSERT INTO phpbb_kb_articles ' . $this->db->sql_build_array('INSERT', ['article_id' => $row[0], 'article_category_id' => 1, 'approved' => $row[1], 'author_id' => $row[2], 'author' => $row[3], 'article_title' => 'Migration guide', 'article_description' => 'Extension migration instructions', 'article_body' => 'A migration guide for extension developers', 'article_date' => $row[0] * 100]));
+			$this->query('INSERT INTO phpbb_pmkb_articles ' . $this->db->sql_build_array('INSERT', ['article_id' => $row[0], 'article_category_id' => 1, 'approved' => $row[1], 'author_id' => $row[2], 'author' => $row[3], 'article_title' => 'Migration guide', 'article_description' => 'Extension migration instructions', 'article_body' => 'A migration guide for extension developers', 'article_date' => $row[0] * 100]));
 		}
 	}
 
@@ -92,7 +92,7 @@ class kb_search_database_test extends \PHPUnit\Framework\TestCase
 		$backend->method('obtain_ids')->willReturn(0);
 		$language = $this->getMockBuilder(\phpbb\language\language::class)->disableOriginalConstructor()->getMock();
 		$language->method('lang')->willReturnArgument(0);
-		foreach (['db' => $this->db, 'config' => $this->config, 'language' => $language, 'articles_table' => 'phpbb_kb_articles', 'search_results_table' => 'phpbb_kb_search_results', 'article_categories_table' => 'phpbb_kb_article_categories', 'search_query' => $this->class === kb_fulltext_mysql::class ? 'migration' : '+migration', 'split_words' => ['migration']] as $name => $value)
+		foreach (['db' => $this->db, 'config' => $this->config, 'language' => $language, 'articles_table' => 'phpbb_pmkb_articles', 'search_results_table' => 'phpbb_pmkb_search_results', 'article_categories_table' => 'phpbb_pmkb_art_categories', 'search_query' => $this->class === kb_fulltext_mysql::class ? 'migration' : '+migration', 'split_words' => ['migration']] as $name => $value)
 		{
 			$property = new \ReflectionProperty($backend, $name);
 			$property->setValue($backend, $value);
@@ -115,10 +115,10 @@ class kb_search_database_test extends \PHPUnit\Framework\TestCase
 		$this->assertTrue($backend->index_created());
 		$stats = $backend->index_stats();
 		$this->assertSame(4, (int) reset($stats));
-		$this->query('INSERT INTO phpbb_kb_search_results ' . $this->db->sql_build_array('INSERT', ['search_key' => 'fixture', 'search_time' => 0, 'search_keywords' => 'migration', 'search_authors' => '']));
+		$this->query('INSERT INTO phpbb_pmkb_search_results ' . $this->db->sql_build_array('INSERT', ['search_key' => 'fixture', 'search_time' => 0, 'search_keywords' => 'migration', 'search_authors' => '']));
 		$backend->delete_index();
 		$this->assertFalse($backend->index_created());
-		$result = $this->query('SELECT COUNT(*) AS cached FROM phpbb_kb_search_results');
+		$result = $this->query('SELECT COUNT(*) AS cached FROM phpbb_pmkb_search_results');
 		$this->assertSame(0, (int) $this->db->sql_fetchfield('cached', false, $result));
 		$this->db->sql_freeresult($result);
 		$result = $this->query('SELECT marker FROM ' . SEARCH_RESULTS_TABLE);
@@ -168,15 +168,15 @@ class kb_search_database_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame([4, 3, 1], array_map('intval', $ids));
 		$this->assertSame(0, (int) $start);
 		$this->assertFalse($this->db->get_transaction());
-		$this->query('ALTER TABLE phpbb_kb_src_wrdmtch ADD COLUMN descr_match INTEGER NOT NULL DEFAULT 0');
-		$this->query('INSERT INTO phpbb_kb_src_wrdmtch (article_id, word_id, title_match, descr_match) VALUES (1, 1, 0, 0)');
+		$this->query('ALTER TABLE phpbb_pmkb_wordmatch ADD COLUMN descr_match INTEGER NOT NULL DEFAULT 0');
+		$this->query('INSERT INTO phpbb_pmkb_wordmatch (article_id, word_id, title_match, descr_match) VALUES (1, 1, 0, 0)');
 		$repair = new \phpbbmodders\knowledgebase\migrations\version_2_0_15($this->config, $this->db, $this->tools, '', 'php', 'phpbb_', []);
 		$this->tools->perform_schema_changes($repair->update_schema());
 		// On phpBB 4.0 version_2_0_15's one-step drop and re-add is a no-op; version_2_0_31 rebuilds the index
 		(new \phpbbmodders\knowledgebase\migrations\version_2_0_31($this->config, $this->db, $this->tools, '', 'php', 'phpbb_', []))->rebuild_match_index();
-		$this->query('INSERT INTO phpbb_kb_src_wrdmtch (article_id, word_id, title_match, descr_match) VALUES (1, 1, 0, 1)');
+		$this->query('INSERT INTO phpbb_pmkb_wordmatch (article_id, word_id, title_match, descr_match) VALUES (1, 1, 0, 1)');
 		$this->tools->perform_schema_changes($repair->update_schema());
-		$result = $this->query('SELECT COUNT(*) AS matches FROM phpbb_kb_src_wrdmtch');
+		$result = $this->query('SELECT COUNT(*) AS matches FROM phpbb_pmkb_wordmatch');
 		$this->assertSame(2, (int) $this->db->sql_fetchfield('matches', false, $result));
 		$this->db->sql_freeresult($result);
 	}
@@ -188,11 +188,11 @@ class kb_search_database_test extends \PHPUnit\Framework\TestCase
 	public function test_native_backend_counts_all_matches_for_titles_only_and_text_only()
 	{
 		$this->connect('mysql');
-		$this->query('ALTER TABLE phpbb_kb_src_wrdmtch ADD COLUMN descr_match INTEGER NOT NULL DEFAULT 0');
+		$this->query('ALTER TABLE phpbb_pmkb_wordmatch ADD COLUMN descr_match INTEGER NOT NULL DEFAULT 0');
 		$this->config->set('kb_search', 1);
 		$backend = $this->getMockBuilder(kb_fulltext_native::class)->disableOriginalConstructor()->onlyMethods(['obtain_ids', 'save_ids', 'destroy_cache'])->getMock();
 		$backend->method('obtain_ids')->willReturn(0);
-		foreach (['db' => $this->db, 'config' => $this->config, 'articles_table' => 'phpbb_kb_articles', 'search_results_table' => 'phpbb_kb_search_results', 'article_categories_table' => 'phpbb_kb_article_categories', 'wordmatch_table' => 'phpbb_kb_src_wrdmtch', 'wordlist_table' => 'phpbb_kb_src_wrdlist', 'word_length' => ['min' => 3, 'max' => 14]] as $name => $value)
+		foreach (['db' => $this->db, 'config' => $this->config, 'articles_table' => 'phpbb_pmkb_articles', 'search_results_table' => 'phpbb_pmkb_search_results', 'article_categories_table' => 'phpbb_pmkb_art_categories', 'wordmatch_table' => 'phpbb_pmkb_wordmatch', 'wordlist_table' => 'phpbb_pmkb_wordlist', 'word_length' => ['min' => 3, 'max' => 14]] as $name => $value)
 		{
 			$property = new \ReflectionProperty($backend, $name);
 			$property->setValue($backend, $value);
@@ -205,7 +205,7 @@ class kb_search_database_test extends \PHPUnit\Framework\TestCase
 			$backend->index('add', $article_id, $body, $title, $description, 2);
 		}
 		$word_ids = [];
-		$result = $this->query('SELECT word_id, word_text FROM phpbb_kb_src_wrdlist');
+		$result = $this->query('SELECT word_id, word_text FROM phpbb_pmkb_wordlist');
 		while ($row = $this->db->sql_fetchrow($result))
 		{
 			$word_ids[$row['word_text']] = (int) $row['word_id'];

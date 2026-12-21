@@ -68,7 +68,7 @@ class kb_display_order_migration_test extends \PHPUnit\Framework\TestCase
 		{
 			$this->tools = $engine === 'mysql' ? new \phpbb\db\tools\tools($this->db) : new \phpbb\db\tools\postgres($this->db);
 		}
-		foreach (['phpbb_kb_articles', 'phpbb_kb_categories'] as $table)
+		foreach (['phpbb_pmkb_articles', 'phpbb_pmkb_categories'] as $table)
 		{
 			$this->query('DROP TABLE IF EXISTS ' . $table);
 			if ($engine === 'postgres') $this->query('DROP SEQUENCE IF EXISTS ' . $table . '_seq');
@@ -87,11 +87,11 @@ class kb_display_order_migration_test extends \PHPUnit\Framework\TestCase
 	{
 		$config = new \phpbb\config\config([]);
 		$schema = (new version_1_0_0($config, $this->db, $this->tools, '', 'php', 'phpbb_', []))->update_schema()['add_tables'];
-		foreach (['phpbb_kb_articles', 'phpbb_kb_categories'] as $table)
+		foreach (['phpbb_pmkb_articles', 'phpbb_pmkb_categories'] as $table)
 		{
 			$this->tools->sql_create_table($table, $schema[$table]);
 		}
-		$this->tools->sql_column_add('phpbb_kb_articles', 'display_order', ['UINT', 0]);
+		$this->tools->sql_column_add('phpbb_pmkb_articles', 'display_order', ['UINT', 0]);
 	}
 
 	private function add_article(int $id, int $category_id): void
@@ -99,7 +99,7 @@ class kb_display_order_migration_test extends \PHPUnit\Framework\TestCase
 		// Strict MySQL wants a value for every NOT NULL column, so fill each
 		// column the first migration defines with an empty value of its type.
 		$config = new \phpbb\config\config([]);
-		$columns = (new version_1_0_0($config, $this->db, $this->tools, '', 'php', 'phpbb_', []))->update_schema()['add_tables']['phpbb_kb_articles']['COLUMNS'];
+		$columns = (new version_1_0_0($config, $this->db, $this->tools, '', 'php', 'phpbb_', []))->update_schema()['add_tables']['phpbb_pmkb_articles']['COLUMNS'];
 		$row = [];
 		foreach ($columns as $name => $definition)
 		{
@@ -110,12 +110,12 @@ class kb_display_order_migration_test extends \PHPUnit\Framework\TestCase
 		$row['article_title'] = 'A' . $id;
 		$row['display_order'] = 0;
 
-		$this->query('INSERT INTO phpbb_kb_articles ' . $this->db->sql_build_array('INSERT', $row));
+		$this->query('INSERT INTO phpbb_pmkb_articles ' . $this->db->sql_build_array('INSERT', $row));
 	}
 
 	private function orders(): array
 	{
-		$result = $this->query('SELECT article_id, display_order FROM phpbb_kb_articles ORDER BY article_id');
+		$result = $this->query('SELECT article_id, display_order FROM phpbb_pmkb_articles ORDER BY article_id');
 		$orders = [];
 		while ($row = $this->db->sql_fetchrow($result))
 		{
@@ -138,7 +138,7 @@ class kb_display_order_migration_test extends \PHPUnit\Framework\TestCase
 		$this->create_tables();
 		foreach ([1, 2, 3] as $category_id)
 		{
-			$this->query('INSERT INTO phpbb_kb_categories ' . $this->db->sql_build_array('INSERT', ['category_id' => $category_id, 'category_name' => 'C' . $category_id, 'category_parents' => '']));
+			$this->query('INSERT INTO phpbb_pmkb_categories ' . $this->db->sql_build_array('INSERT', ['category_id' => $category_id, 'category_name' => 'C' . $category_id, 'category_parents' => '']));
 		}
 		// Interleaved across categories, ids deliberately out of order, one
 		// category with no articles, and one article in a category that no
@@ -158,7 +158,7 @@ class kb_display_order_migration_test extends \PHPUnit\Framework\TestCase
 	{
 		$this->connect($engine);
 		$this->create_tables();
-		$this->query('INSERT INTO phpbb_kb_categories ' . $this->db->sql_build_array('INSERT', ['category_id' => 1, 'category_name' => 'C', 'category_parents' => '']));
+		$this->query('INSERT INTO phpbb_pmkb_categories ' . $this->db->sql_build_array('INSERT', ['category_id' => 1, 'category_name' => 'C', 'category_parents' => '']));
 
 		$this->migrate();
 
@@ -171,7 +171,7 @@ class kb_display_order_migration_test extends \PHPUnit\Framework\TestCase
 		$this->create_tables();
 		for ($category_id = 1; $category_id <= 40; $category_id++)
 		{
-			$this->query('INSERT INTO phpbb_kb_categories ' . $this->db->sql_build_array('INSERT', ['category_id' => $category_id, 'category_name' => 'C' . $category_id, 'category_parents' => '']));
+			$this->query('INSERT INTO phpbb_pmkb_categories ' . $this->db->sql_build_array('INSERT', ['category_id' => $category_id, 'category_name' => 'C' . $category_id, 'category_parents' => '']));
 		}
 		$this->query('BEGIN');
 		for ($id = 1; $id <= 1201; $id++)

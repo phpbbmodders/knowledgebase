@@ -24,6 +24,20 @@ function append_sid($url, $params) { return $url . '&amp;' . $params; }
 function adm_back_link($url) { return ''; }
 function trigger_error($message, $level = E_USER_NOTICE) { throw new \RuntimeException($message); }
 
+// This extension's own classes, as phpBB's extension autoloader finds them
+// on a board (the migrations use inc\migration_table_names, for example)
+spl_autoload_register(function ($class) {
+	$namespace = 'phpbbmodders\\knowledgebase\\';
+	if (strpos($class, $namespace) === 0)
+	{
+		$file = dirname(__DIR__) . '/' . str_replace('\\', '/', substr($class, strlen($namespace))) . '.php';
+		if (is_file($file))
+		{
+			require_once $file;
+		}
+	}
+});
+
 if (!class_exists(\phpbb\controller\helper::class))
 {
 	$root = getenv('PHPBB_ROOT_PATH') ?: dirname(__DIR__, 4);

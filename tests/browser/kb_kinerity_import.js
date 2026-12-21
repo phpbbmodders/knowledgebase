@@ -145,10 +145,11 @@ async function openAcp(page) {
     }
     void acpLinks;
 
-    await check('no kinerity module left in the ACP menu', admin, async () => {
+    // kinerity stays installed, disabled, until the admin uses its Delete data
+    await check('kinerity is listed as disabled, with no module in the ACP menu', admin, async () => {
         await admin.goto(base + '/adm/index.php?i=acp_extensions&mode=main&sid=' + sid);
         await expect(admin.locator('#menu')).not.toContainText('ACP_KNOWLEDGEBASE');
-        await expect(admin.locator('body')).not.toContainText('kinerity');
+        await expect(admin.locator('tr.ext_disabled', { hasText: 'Knowledge Base' })).toHaveCount(1);
     });
 
     await check('creating the search index, then searching, finds an imported article', admin, async () => {

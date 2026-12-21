@@ -90,7 +90,7 @@ class kb_options_id_migration_test extends \PHPUnit\Framework\TestCase
 	public function test_the_author_permission_is_added_after_the_first_options_on_a_fresh_board($engine)
 	{
 		$this->connect($engine);
-		foreach (['phpbb_kb_options', 'phpbb_kb_users', 'phpbb_kb_groups'] as $table)
+		foreach (['phpbb_pmkb_options', 'phpbb_pmkb_users', 'phpbb_pmkb_groups'] as $table)
 		{
 			if ($this->tools->sql_table_exists($table)) $this->tools->sql_table_drop($table);
 			if ($this->db->get_sql_layer() === 'postgres') $this->db->sql_query('DROP SEQUENCE IF EXISTS ' . $table . '_seq');
@@ -99,12 +99,12 @@ class kb_options_id_migration_test extends \PHPUnit\Framework\TestCase
 		// The options table and its first seven options, exactly as version_1_0_0 makes them
 		$config = new \phpbb\config\config([]);
 		$first = new version_1_0_0($config, $this->db, $this->tools, '', 'php', 'phpbb_', []);
-		$this->tools->sql_create_table('phpbb_kb_options', $first->update_schema()['add_tables']['phpbb_kb_options']);
+		$this->tools->sql_create_table('phpbb_pmkb_options', $first->update_schema()['add_tables']['phpbb_pmkb_options']);
 		$first->update_kb_options_table();
 
 		(new version_2_0_30($config, $this->db, $this->tools, '', 'php', 'phpbb_', []))->add_permission();
 
-		$result = $this->db->sql_query('SELECT auth_option_id, auth_option FROM phpbb_kb_options ORDER BY auth_option_id');
+		$result = $this->db->sql_query('SELECT auth_option_id, auth_option FROM phpbb_pmkb_options ORDER BY auth_option_id');
 		$options = [];
 		while ($row = $this->db->sql_fetchrow($result))
 		{
@@ -117,11 +117,11 @@ class kb_options_id_migration_test extends \PHPUnit\Framework\TestCase
 
 		// Running it again adds nothing
 		(new version_2_0_30($config, $this->db, $this->tools, '', 'php', 'phpbb_', []))->add_permission();
-		$result = $this->db->sql_query('SELECT COUNT(*) AS total FROM phpbb_kb_options');
+		$result = $this->db->sql_query('SELECT COUNT(*) AS total FROM phpbb_pmkb_options');
 		$this->assertSame(8, (int) $this->db->sql_fetchfield('total'));
 		$this->db->sql_freeresult($result);
 
-		$this->tools->sql_table_drop('phpbb_kb_options');
+		$this->tools->sql_table_drop('phpbb_pmkb_options');
 		if ($this->db->get_sql_layer() === 'postgres') $this->db->sql_query('DROP SEQUENCE IF EXISTS phpbb_kb_options_seq');
 	}
 
@@ -129,13 +129,13 @@ class kb_options_id_migration_test extends \PHPUnit\Framework\TestCase
 	public function test_the_search_match_index_is_rebuilt_after_version_1_0_3_made_it($engine)
 	{
 		$this->connect($engine);
-		$table = 'phpbb_kb_src_wrdmtch';
-		foreach ([$table, 'phpbb_kb_articles'] as $name)
+		$table = 'phpbb_pmkb_wordmatch';
+		foreach ([$table, 'phpbb_pmkb_articles'] as $name)
 		{
 			if ($this->tools->sql_table_exists($name)) $this->tools->sql_table_drop($name);
 		}
-		// version_1_0_3 also drops a kb_articles column
-		$this->tools->sql_create_table('phpbb_kb_articles', ['COLUMNS' => ['article_id' => ['UINT', 0], 'bbcode_bitfield' => ['VCHAR:32', '']]]);
+		// version_1_0_3 also drops a pmkb_articles column
+		$this->tools->sql_create_table('phpbb_pmkb_articles', ['COLUMNS' => ['article_id' => ['UINT', 0], 'bbcode_bitfield' => ['VCHAR:32', '']]]);
 
 		// The table as version_1_0_0, 1_0_3 (schema and data), 2_0_2 and 2_0_15 leave it
 		$config = new \phpbb\config\config([]);
@@ -162,6 +162,6 @@ class kb_options_id_migration_test extends \PHPUnit\Framework\TestCase
 		$this->assertNotFalse($this->db->sql_query('INSERT INTO ' . $table . ' (article_id, word_id, title_match, descr_match) VALUES (1, 1, 0, 0)'));
 
 		$this->tools->sql_table_drop($table);
-		$this->tools->sql_table_drop('phpbb_kb_articles');
+		$this->tools->sql_table_drop('phpbb_pmkb_articles');
 	}
 }
