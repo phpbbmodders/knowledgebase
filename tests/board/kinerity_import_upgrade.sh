@@ -10,8 +10,10 @@
 #
 # For each phpBB branch and database: build a disposable board with
 # seed-forum, enable kinerity (as the founder, tests/board/enable_kinerity.php)
-# and fill it with seed-forum's kinerity fixtures, disable it, then mount and
-# enable this checkout. Then:
+# and fill it with seed-forum's kinerity fixtures. While kinerity is still
+# enabled, enabling this checkout must be refused with the message that names
+# Kailey's Knowledge Base and the /kb pages. Then disable kinerity and enable
+# this checkout, and:
 #   1. tests/board/kinerity_import_check.php compares every row kinerity had
 #      with what was imported, and checks kinerity was left installed;
 #   2. kinerity is purged with phpBB's own Delete data, which must succeed
@@ -180,14 +182,18 @@ for branch in "${branch_list[@]}"; do
 		write_config "$both_config" "$root" "$branch" "$database" "$port" "kinerity=$KINERITY_CHECKOUT=" "knowledgebase=$NEW_CHECKOUT="
 		: > "$log"
 		# On MSSQL boards seed-forum runs PHP in a container that sees only the
-		# board's folder, so the board scripts go there
+		# board's folder, so the board scripts go there. They are copied after
+		# --reset, which refuses a folder that holds anything but phpBB.
 		helpers="$root/kb-board-checks"
-		mkdir -p "$helpers"
-		cp "$NEW_CHECKOUT/tests/board/enable_kinerity.php" "$NEW_CHECKOUT/tests/board/kinerity_import_check.php" \
-			"$NEW_CHECKOUT/tests/board/table_snapshot.php" "$helpers/"
+		copy_helpers() {
+			mkdir -p "$helpers" \
+				&& cp "$NEW_CHECKOUT/tests/board/enable_kinerity.php" "$NEW_CHECKOUT/tests/board/kinerity_import_check.php" \
+					"$NEW_CHECKOUT/tests/board/table_snapshot.php" "$helpers/"
+		}
 		result="passed"
 		echo "== $name: board with kinerity, $CATEGORIES categories and $ARTICLES articles (log: $log)"
 		if ! seed_forum --config "$bare_config" --reset >> "$log" 2>&1 \
+				|| ! copy_helpers >> "$log" 2>&1 \
 				|| ! seed_forum --config "$kinerity_config" --mount >> "$log" 2>&1 \
 				|| ! board_php "$root" "$helpers/enable_kinerity.php" "$root" >> "$log" 2>&1 \
 				|| ! seed_forum --config "$kinerity_config" --purge-cache >> "$log" 2>&1 \
@@ -195,6 +201,22 @@ for branch in "${branch_list[@]}"; do
 			tail -15 "$log" | sed 's/^/   /'
 			result="KINERITY BOARD FAILED"
 		else
+			echo "== $name: enabling the Knowledge Base while kinerity is enabled must be refused"
+			refused=""
+			if seed_forum --config "$both_config" --remount >> "$log" 2>&1; then
+				refused="$(board_php "$root" "$root/bin/phpbbcli.php" extension:enable phpbbmodders/knowledgebase 2>&1)" && refused="ENABLED: $refused"
+				echo "$refused" >> "$log"
+			fi
+			# phpBB's CLI wraps the message across lines; compare it on one line
+			refused="$(tr -s '[:space:]' ' ' <<< "$refused")"
+			if grep -q "^ENABLED" <<< "$refused" \
+					|| ! grep -qF "Kailey's Knowledge Base (kinerity/knowledgebase) is still enabled" <<< "$refused" \
+					|| ! grep -qF "same /kb pages" <<< "$refused"; then
+				echo "   FAIL: not refused with the expected message: $(cut -c1-300 <<< "$refused")"
+				result="REFUSAL MESSAGE FAILED"
+			else
+				echo "   ok: refused with the message naming Kailey's Knowledge Base and the /kb pages"
+			fi
 			echo "== $name: disable kinerity, enable the Knowledge Base"
 			start=$SECONDS
 			if ! seed_forum --config "$kinerity_config" --disable >> "$log" 2>&1 \
