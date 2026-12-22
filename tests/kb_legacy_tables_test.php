@@ -191,6 +191,21 @@ class kb_legacy_tables_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame($others, $after);
 	}
 
+	/**
+	 * Drop an old table, and on PostgreSQL the sequence phpBB 3.3 gave it.
+	 *
+	 * @param string $engine The database engine of the test
+	 * @param string $name   The table name without prefix
+	 */
+	protected function drop_old_table(string $engine, string $name): void
+	{
+		$this->tools->sql_table_drop('phpbb_' . $name);
+		if ($engine === 'postgres')
+		{
+			$this->db->sql_query('DROP SEQUENCE IF EXISTS phpbb_' . $name . '_seq');
+		}
+	}
+
 	/** @dataProvider engines */
 	public function test_only_this_extensions_old_tables_count($engine)
 	{
@@ -198,13 +213,23 @@ class kb_legacy_tables_test extends \PHPUnit\Framework\TestCase
 		$tables = new legacy_tables($this->db, $this->tools, 'phpbb_');
 		$this->assertFalse($tables->present());
 
-		// kinerity's kb_articles is not this extension's
-		$this->tools->sql_create_table('phpbb_kb_articles', ['COLUMNS' => ['article_id' => ['UINT', null, 'auto_increment'], 'article_poster_id' => ['UINT', 0]], 'PRIMARY_KEY' => 'article_id']);
+		// kinerity's tables are not this extension's
+		$this->tools->sql_create_table('phpbb_kb_articles', ['COLUMNS' => ['article_id' => ['UINT', null, 'auto_increment'], 'article_poster_id' => ['UINT', 0], 'category_id' => ['UINT', 0]], 'PRIMARY_KEY' => 'article_id']);
+		$this->tools->sql_create_table('phpbb_kb_categories', ['COLUMNS' => ['category_id' => ['UINT', null, 'auto_increment'], 'category_description' => ['MTEXT_UNI', '']], 'PRIMARY_KEY' => 'category_id']);
 		$this->assertFalse($tables->present());
-		$this->tools->sql_table_drop('phpbb_kb_articles');
-		if ($engine === 'postgres') $this->db->sql_query('DROP SEQUENCE IF EXISTS phpbb_kb_articles_seq');
+		$this->drop_old_table($engine, 'kb_articles');
+		$this->drop_old_table($engine, 'kb_categories');
 
+		// Nor is another kb_articles that only lacks article_poster_id
+		$this->tools->sql_create_table('phpbb_kb_articles', ['COLUMNS' => ['article_id' => ['UINT', null, 'auto_increment'], 'article_title' => ['VCHAR:255', '']], 'PRIMARY_KEY' => 'article_id']);
+		$this->assertFalse($tables->present());
+		$this->drop_old_table($engine, 'kb_articles');
+
+		// This extension's kb_articles without its kb_categories is not enough
 		$this->tools->sql_create_table('phpbb_kb_articles', legacy_tables::SCHEMA['pmkb_articles']);
+		$this->assertFalse($tables->present());
+
+		$this->tools->sql_create_table('phpbb_kb_categories', legacy_tables::SCHEMA['pmkb_categories']);
 		$this->assertTrue($tables->present());
 	}
 

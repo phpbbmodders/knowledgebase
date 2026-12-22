@@ -1771,3 +1771,22 @@ folder holding anything but phpBB, so they only worked on boards left from an ea
 helpers are now copied after the reset; both runs above started from empty folders. The 4.0 boards
 needed a seed-forum fix as well: phpBB removed its bundled `composer.phar` on 12/19/2026, and
 seed-forum now builds `master` with phpBB's `composer` wrapper instead.
+
+## Stricter detection of the old kb_* tables - 12/21/2026
+
+`legacy_tables::present()` decides whether a board has this extension's tables under the old
+`kb_*` names. It only checked that `kb_articles` had no `article_poster_id` column (which Kailey's
+Knowledge Base has), so any other `kb_articles` table without that column would have been taken for
+this extension's. It now also requires `kb_categories`, `article_category_id` in `kb_articles` and
+`category_details` in `kb_categories`. Every version of this extension has had both columns since
+Sheer's first migration, and Kailey's tables have neither.
+
+`tests/kb_legacy_tables_test.php` now also checks that Kailey's two tables, a `kb_articles` that only
+lacks `article_poster_id`, and this extension's `kb_articles` without its `kb_categories` are not
+detected. Claude ran PHPUnit on phpBB 3.3.x and master with MySQL and PostgreSQL fixtures: the test
+passes on SQLite, MySQL and PostgreSQL. Three SQLite migration tests fail locally with "database
+table is locked" (SQLite 3.46.1, PHP 8.5.4) on `main` as well; they pass in CI.
+
+On boards, from empty folders: `legacy_tables_upgrade.sh` passed on all ten (phpBB 3.3.20 and
+4.0.0-a3-dev, SQLite, MySQL, MariaDB, PostgreSQL, MSSQL), and `kinerity_import_upgrade.sh` passed
+on 3.3.20 (SQLite, MySQL, MariaDB, PostgreSQL) and 4.0.0-a3-dev (MySQL, MariaDB, PostgreSQL).

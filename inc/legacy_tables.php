@@ -346,16 +346,24 @@ class legacy_tables
 
 	/**
 	 * Whether this board has this extension's (or Sheer's) tables under the
-	 * old names. kinerity's kb_articles has an article_poster_id column, which
-	 * this extension's never had, so kinerity's tables never count.
+	 * old names. kinerity/knowledgebase uses kb_articles and kb_categories too,
+	 * so the tables must show this extension's own columns, which every
+	 * version of it has had since Sheer's first migration and kinerity's never
+	 * had: article_category_id in kb_articles and category_details in
+	 * kb_categories. kinerity's kb_articles has article_poster_id, which this
+	 * extension's never had, so its tables never count.
 	 *
 	 * @return bool
 	 */
 	public function present(): bool
 	{
 		$articles = $this->table_prefix . self::OLD_NAMES['pmkb_articles'];
+		$categories = $this->table_prefix . self::OLD_NAMES['pmkb_categories'];
 
 		return $this->db_tools->sql_table_exists($articles)
+			&& $this->db_tools->sql_table_exists($categories)
+			&& $this->db_tools->sql_column_exists($articles, 'article_category_id')
+			&& $this->db_tools->sql_column_exists($categories, 'category_details')
 			&& !$this->db_tools->sql_column_exists($articles, 'article_poster_id');
 	}
 
