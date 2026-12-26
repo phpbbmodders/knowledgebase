@@ -15,6 +15,7 @@ namespace phpbbmodders\knowledgebase\notification\type;
 use phpbb\controller\helper;
 use phpbb\group\helper as group_helper;
 use phpbb\user_loader;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 class need_approval extends \phpbb\notification\type\base
 {
@@ -362,7 +363,7 @@ class need_approval extends \phpbb\notification\type\base
 			//'USERNAME'			=> htmlspecialchars_decode($this->user->data['username']),
 			'ARTICLE_TITLE'  => htmlspecialchars_decode(censor_text($this->get_data('title'))),
 			'POSTER_NAME'    => htmlspecialchars_decode($username),
-			'U_VIEW_ARTICLE' => generate_board_url() . '/knowledgebase/article?k=' . $this->get_data('item_id'),
+			'U_VIEW_ARTICLE' => $this->helper->route('phpbbmodders_knowledgebase_article', ['k' => $this->get_data('item_id')], false, '', UrlGeneratorInterface::ABSOLUTE_URL),
 		];
 	}
 

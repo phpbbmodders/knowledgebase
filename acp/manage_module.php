@@ -234,7 +234,7 @@ class manage_module
 						'U_BACK'               => $this->u_action . '&amp;parent_id=' . $parent_id,
 						'U_EDIT_ACTION'        => $this->u_action . '&amp;parent_id=' . $parent_id . '&amp;action=' . $action . '&amp;f=' . $category_id,
 						'L_TITLE'              => $language->lang($this->page_title),
-						'ERROR_MSG'            => (count($errors)) ? implode('br/>', $errors) : '',
+						'ERROR_MSG'            => (count($errors)) ? implode('<br>', $errors) : '',
 						'CATEGORY_NAME'        => $category_data['category_name'],
 						'CATEGORY_DESCR'       => $category_desc_data['text'],
 						'S_PARENT_OPTIONS'     => $parents_list,

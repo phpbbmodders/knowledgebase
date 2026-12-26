@@ -609,23 +609,24 @@ class kb_fulltext_native extends kb_base implements kb_search_backend_interface
 							]],
 		];
 
+		// %1$s is the alias of the word match table a condition is for
 		$title_match = '';
 		$group_by = true;
 		// Build some display specific sql strings
 		switch ($fields)
 		{
 			case 'titleonly':
-				$title_match = 'title_match = 1 AND descr_match = 0';
+				$title_match = '%1$s.title_match = 1 AND %1$s.descr_match = 0';
 				$group_by = false;
 			break;
 
 			case 'msgonly':
-				$title_match = 'title_match = 0 AND descr_match = 0';
+				$title_match = '%1$s.title_match = 0 AND %1$s.descr_match = 0';
 				$group_by = false;
 			break;
 
 			case 'descronly':
-				$title_match = 'title_match = 0 AND descr_match = 1';
+				$title_match = '%1$s.title_match = 0 AND %1$s.descr_match = 1';
 				$group_by = false;
 			break;
 		}
@@ -680,7 +681,7 @@ class kb_fulltext_native extends kb_base implements kb_search_backend_interface
 
 			if ($title_match)
 			{
-				$sql_where[] = "m$m_num.$title_match";
+				$sql_where[] = sprintf($title_match, 'm' . $m_num);
 			}
 
 			if ($m_num !== 0)
@@ -710,7 +711,7 @@ class kb_fulltext_native extends kb_base implements kb_search_backend_interface
 		{
 			$sql_array['LEFT_JOIN'][] = [
 				'FROM' => [$this->wordmatch_table => 'm' . $m_num],
-				'ON'   => $this->db->sql_in_set("m$m_num.word_id", $this->must_not_contain_ids) . (($title_match) ? " AND m$m_num.$title_match" : '') . " AND m$m_num.article_id = m0.article_id",
+				'ON'   => $this->db->sql_in_set("m$m_num.word_id", $this->must_not_contain_ids) . (($title_match) ? ' AND ' . sprintf($title_match, 'm' . $m_num) : '') . " AND m$m_num.article_id = m0.article_id",
 			];
 
 			$sql_where[] = "m$m_num.word_id IS NULL";
@@ -736,7 +737,7 @@ class kb_fulltext_native extends kb_base implements kb_search_backend_interface
 
 				$sql_array['LEFT_JOIN'][] = [
 					'FROM' => [$this->wordmatch_table => 'm' . $m_num],
-					'ON'   => "m$m_num.word_id = $id AND m$m_num.article_id = m0.article_id" . (($title_match) ? " AND m$m_num.$title_match" : ''),
+					'ON'   => "m$m_num.word_id = $id AND m$m_num.article_id = m0.article_id" . (($title_match) ? ' AND ' . sprintf($title_match, 'm' . $m_num) : ''),
 				];
 				$is_null_joins[] = "m$m_num.word_id IS NULL";
 
@@ -961,6 +962,7 @@ class kb_fulltext_native extends kb_base implements kb_search_backend_interface
 				$sql_category_id
 				$sql_fora
 				$sql_time
+				$post_visibility
 			ORDER BY $sql_sort";
 		$field = 'article_id';
 

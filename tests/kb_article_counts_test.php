@@ -29,6 +29,8 @@ class kb_article_counts_test extends \PHPUnit\Framework\TestCase
 		$pdo->exec('CREATE TABLE attachments (attach_id INTEGER, article_id INTEGER, physical_filename TEXT, thumbnail INTEGER)');
 		$pdo->exec('CREATE TABLE article_categories (article_id INTEGER)');
 		$pdo->exec('CREATE TABLE article_field_values (article_id INTEGER)');
+		$pdo->exec('CREATE TABLE article_co_authors (article_id INTEGER)');
+		$pdo->exec('INSERT INTO article_co_authors VALUES (1), (2)');
 		$db = $this->createMock(\phpbb\db\driver\driver_interface::class);
 		$db->method('sql_query')->willReturnCallback(fn($sql) => $pdo->query($sql));
 		$db->method('sql_fetchrow')->willReturnCallback(fn($result) => $result->fetch(\PDO::FETCH_ASSOC));
@@ -42,7 +44,7 @@ class kb_article_counts_test extends \PHPUnit\Framework\TestCase
 		$log = $this->getMockBuilder(\phpbb\log\log::class)->disableOriginalConstructor()->getMock();
 		$user = $this->getMockBuilder(\phpbb\user::class)->disableOriginalConstructor()->getMock();
 		$user->data = ['user_id' => 2, 'user_ip' => '127.0.0.1'];
-		foreach (['db' => $db, 'config' => $config, 'cache' => $cache, 'log' => $log, 'user' => $user, 'phpbb_root_path' => getenv('PHPBB_ROOT_PATH') . '/', 'php_ext' => 'php', 'articles_table' => 'articles', 'categories_table' => 'categories', 'attachments_table' => 'attachments', 'article_categories_table' => 'article_categories', 'article_field_values_table' => 'article_field_values'] as $name => $value)
+		foreach (['db' => $db, 'config' => $config, 'cache' => $cache, 'log' => $log, 'user' => $user, 'phpbb_root_path' => getenv('PHPBB_ROOT_PATH') . '/', 'php_ext' => 'php', 'articles_table' => 'articles', 'categories_table' => 'categories', 'attachments_table' => 'attachments', 'article_categories_table' => 'article_categories', 'article_field_values_table' => 'article_field_values', 'article_co_authors_table' => 'article_co_authors'] as $name => $value)
 		{
 			$property = new \ReflectionProperty(functions_kb::class, $name);
 			$property->setValue($kb, $value);
@@ -57,6 +59,7 @@ class kb_article_counts_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame(5 - $counted, (int) $pdo->query('SELECT number_articles FROM categories WHERE category_id = 1')->fetchColumn());
 		$this->assertSame(8 - $counted, (int) $config['kb_num_articles']);
 		$this->assertSame(0, (int) $pdo->query('SELECT COUNT(*) FROM articles')->fetchColumn());
+		$this->assertSame([2], array_map('intval', $pdo->query('SELECT article_id FROM article_co_authors')->fetchAll(\PDO::FETCH_COLUMN)), 'Only the deleted article loses its co-authors');
 	}
 
 	public function article_statuses()

@@ -221,10 +221,15 @@ class kb_search_database_test extends \PHPUnit\Framework\TestCase
 			['developers', 'msgonly', 10, 3, [4, 3, 1]],
 			['developers', 'titleonly', 10, false, []],
 			['migration', 'descronly', 10, false, []],
+			// Each word joins the match table again: its columns need the alias
+			['migration guide', 'titleonly', 10, 3, [4, 3, 1]],
+			['migration guide', 'msgonly', 10, 3, [4, 3, 1]],
+			['migration developers', 'titleonly', 10, false, []],
 		] as [$word, $fields, $per_page, $expected_total, $expected_ids])
 		{
-			$this->assertArrayHasKey($word, $word_ids);
-			foreach (['search_query' => '+' . $word, 'must_contain_ids' => [$word_ids[$word]]] as $name => $value)
+			$words = explode(' ', $word);
+			$ids_of_words = array_map(fn($one) => $word_ids[$one], $words);
+			foreach (['search_query' => '+' . implode(' +', $words), 'must_contain_ids' => $ids_of_words] as $name => $value)
 			{
 				$property = new \ReflectionProperty($backend, $name);
 				$property->setValue($backend, $value);

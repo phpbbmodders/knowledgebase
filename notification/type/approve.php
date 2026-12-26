@@ -16,6 +16,7 @@ use phpbb\config\config;
 use phpbb\controller\helper;
 use phpbb\group\helper as group_helper;
 use phpbb\user_loader;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 class approve extends \phpbb\notification\type\base
 {
@@ -258,7 +259,7 @@ class approve extends \phpbb\notification\type\base
 			'USERNAME'       => htmlspecialchars_decode($username),
 			'MODERATOR'      => htmlspecialchars_decode($this->user_loader->get_username($this->get_data('moderator'), 'username')),
 			'ARTICLE_TITLE'  => htmlspecialchars_decode(censor_text($this->get_data('title'))),
-			'U_VIEW_ARTICLE' => generate_board_url() . '/knowledgebase/article?k=' . $this->get_data('item_id'),
+			'U_VIEW_ARTICLE' => $this->helper->route('phpbbmodders_knowledgebase_article', ['k' => $this->get_data('item_id')], false, '', UrlGeneratorInterface::ABSOLUTE_URL),
 		];
 	}
 

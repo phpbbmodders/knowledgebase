@@ -24,6 +24,7 @@ use phpbb\extension\manager;
 use phpbb\group\helper as group_helper;
 use phpbb\language\language;
 use phpbb\log\log;
+use phpbb\notification\manager as notification_manager;
 use phpbb\pagination;
 use phpbb\request\request_interface;
 use phpbb\template\template;
@@ -125,6 +126,9 @@ class acp_controller
 	/** @var string */
 	protected string $kb_groups_table;
 
+	/** @var notification_manager */
+	protected notification_manager $notification_manager;
+
 	/** @var alternative_styles */
 	protected alternative_styles $alt_styles;
 
@@ -165,6 +169,7 @@ class acp_controller
 	 * @param string                    $kb_users_table
 	 * @param string                    $kb_groups_table
 	 * @param alternative_styles        $alt_styles
+	 * @param notification_manager      $notification_manager
 	 */
 	/** @var intro|null The index introduction text; optional so older callers still build */
 	protected intro|null $intro;
@@ -177,9 +182,11 @@ class acp_controller
 		kb_field_type_factory $field_factory,
 		string $phpbb_root_path, string $php_ext, string $articles_table, string $categories_table,
 		string $logs_table, string $attachments_table, string $options_table, string $kb_users_table,
-		string $kb_groups_table, alternative_styles $alt_styles, intro|null $intro = null
+		string $kb_groups_table, alternative_styles $alt_styles, notification_manager $notification_manager,
+		intro|null $intro = null
 	)
 	{
+		$this->notification_manager = $notification_manager;
 		$this->intro = $intro;
 		$this->db = $db;
 		$this->config = $config;
@@ -382,7 +389,7 @@ class acp_controller
 		$this->config->set('kb_changelog_forum_id', $this->request->variable('changelog_forum_id', 0));
 		$this->config_text->set('kb_forum_prefix', utf8_normalize_nfc($this->request->variable('forum_prefix', '', true)));
 		$this->config_text->set('kb_topic_prefix', utf8_normalize_nfc($this->request->variable('topic_prefix', '', true)));
-		$this->config->set('kb_articles_per_page', $this->request->variable('articles_per_page', 15));
+		$this->config->set('kb_articles_per_page', max(1, $this->request->variable('articles_per_page', 15)));
 		$this->config->set('kb_description_max_length', $this->valid_description_max_length($this->request->variable('description_max_length', functions_kb::DESCRIPTION_COLUMN_LENGTH)));
 		$this->config->set('kb_sort_type', $this->request->variable('sort_type', 0));
 		$this->config->set('kb_allow_attachments', $this->request->variable('allow_attachments', 0));
@@ -736,23 +743,26 @@ class acp_controller
 			if (count($delete_files))
 			{
 				$attachments_list = $attachments_ids = [];
-				$sql = 'SELECT attach_id, physical_filename
+				$sql = 'SELECT attach_id, physical_filename, thumbnail
 					FROM ' . $this->attachments_table . '
 					WHERE ' . $this->db->sql_in_set('attach_id', $delete_files);
 				$result = $this->db->sql_query($sql);
 				while ($attach_row = $this->db->sql_fetchrow($result))
 				{
 					$attachments_list[] = $attach_row['physical_filename'];
+					if ($attach_row['thumbnail'])
+					{
+						$attachments_list[] = 'thumb_' . $attach_row['physical_filename'];
+					}
 					$attachments_ids[] = $attach_row['attach_id'];
 				}
 
 				foreach ($attachments_list as $attachments)
 				{
 					unlink($this->upload_dir . $attachments);
-					unlink($this->upload_dir . 'thumb_' . $attachments);
 				}
 				$sql = 'DELETE FROM  ' . $this->attachments_table . '
-					WHERE ' . $this->db->sql_in_set('attach_id', $attachments_ids);
+					WHERE ' . $this->db->sql_in_set('attach_id', $attachments_ids, false, true);
 				$this->db->sql_query($sql);
 				meta_refresh(2, $this->u_action);
 				trigger_error($this->language->lang('FILES_DELETED_SUCCESS') . adm_back_link($this->u_action));
@@ -930,13 +940,17 @@ class acp_controller
 			{
 				$attachments_list = $attachments_ids = [];
 
-				$sql = 'SELECT attach_id, physical_filename, real_filename
+				$sql = 'SELECT attach_id, physical_filename, real_filename, thumbnail
 					FROM ' . $this->attachments_table . '
 					WHERE ' . $this->db->sql_in_set('attach_id', $delete_files);
 				$result = $this->db->sql_query($sql);
 				while ($attach_row = $this->db->sql_fetchrow($result))
 				{
 					$attachments_list[] = $attach_row['physical_filename'];
+					if ($attach_row['thumbnail'])
+					{
+						$attachments_list[] = 'thumb_' . $attach_row['physical_filename'];
+					}
 					$attachments_ids[] = $attach_row['attach_id'];
 					$delete_files[$attach_row['attach_id']] = $attach_row['real_filename'];
 				}
@@ -944,10 +958,9 @@ class acp_controller
 				foreach ($attachments_list as $attachments)
 				{
 					unlink($this->upload_dir . $attachments);
-					unlink($this->upload_dir . 'thumb_' . $attachments);
 				}
 				$sql = 'DELETE FROM  ' . $this->attachments_table . '
-					WHERE ' . $this->db->sql_in_set('attach_id', $attachments_ids);
+					WHERE ' . $this->db->sql_in_set('attach_id', $attachments_ids, false, true);
 				$this->db->sql_query($sql);
 				meta_refresh(2, $this->u_action);
 				trigger_error($this->language->lang('FILES_DELETED_SUCCESS') . adm_back_link($this->u_action));
@@ -987,7 +1000,7 @@ class acp_controller
 
 				while ($row = $this->db->sql_fetchrow($result))
 				{
-					$post_row = $post_info[$upload_list[$row['attach_id']]];
+					$post_row = $post_info[$upload_list[$row['attach_id']]] ?? ['article_id' => 0];
 					$mess = ($post_row['article_id']) ? sprintf($this->language->lang('POST_ROW_ARTICLE_INFO'), $post_row['article_id']) : '';
 					$this->template->assign_block_vars('upload', [
 						'FILE_INFO' => sprintf($this->language->lang('UPLOADING_FILE_TO_ARTICLE'), $row['real_filename']) . $mess,
@@ -1192,16 +1205,19 @@ class acp_controller
 	public function lost_files(): void
 	{
 		$submit = $this->validate_batch_request('kb_acp_lost_files');
-		$step = $this->request->variable('step', 0);
 		$batch_size = 500;
-		$begin = $batch_size * $step;
+		// By id and not by offset: rows are deleted on the way, so an offset
+		// would skip some of those that are left
+		$last_id = $this->request->variable('last_id', 0);
 
 		if ($submit)
 		{
 			// Get the batch
 			$sql = 'SELECT attach_id, physical_filename
-				FROM ' . $this->attachments_table;
-			$result = $this->db->sql_query_limit($sql, $batch_size, $begin);
+				FROM ' . $this->attachments_table . '
+				WHERE attach_id > ' . (int) $last_id . '
+				ORDER BY attach_id ASC';
+			$result = $this->db->sql_query_limit($sql, $batch_size);
 			$batch = $this->db->sql_fetchrowset($result);
 			$this->db->sql_freeresult($result);
 
@@ -1234,7 +1250,7 @@ class acp_controller
 			}
 
 			// Next step
-			meta_refresh(2, $this->u_action . '&amp;step=' . ++$step . '&amp;submit=1&amp;continue=1&amp;hash=' . generate_link_hash('kb_acp_lost_files'));
+			meta_refresh(2, $this->u_action . '&amp;last_id=' . (int) end($batch)['attach_id'] . '&amp;submit=1&amp;continue=1&amp;hash=' . generate_link_hash('kb_acp_lost_files'));
 			trigger_error($this->language->lang('RESYNC_ATTACHMENTS_PROGRESS'));
 		}
 
@@ -1284,7 +1300,7 @@ class acp_controller
 		// Sorting
 		$limit_days = [];
 		$sort_by_text = [
-			'u' => $this->language->lang('ARTICLE_DATE'),
+			'u' => $this->language->lang('SORT_ARTICLE_TITLE'),
 			'd' => $this->language->lang('SORT_DATE'),
 			'c' => $this->language->lang('CATEGORY'),
 			'e' => $this->language->lang('EDIT_DATE'),
@@ -1344,8 +1360,8 @@ class acp_controller
 					'ARTICLE_TITLE'    => $row['article_title'] . ($row['is_redirect'] ? ' ' . $this->language->lang('KB_REDIRECT_LABEL') : ''),
 					'ARTICLE_APPROVED' => $this->get_status_icon((int) $row['status']),
 					'CATEGORY_ID'      => $row['article_category_id'],
-					'CATEGORY'         => ($category_data['category_name']) ?: $this->language->lang('CAT_NO_EXISTS'),
-					'U_CATEGORY'       => $this->helper->route('phpbbmodders_knowledgebase_index', ['i' => '-phpbbmodders-knowledgebase-acp-manage_module', 'mode' => 'manage', 'parent_id' => $row['article_category_id']]),
+					'CATEGORY'         => $category_data['category_name'] ?? $this->language->lang('CAT_NO_EXISTS'),
+					'U_CATEGORY'       => append_sid("index.{$this->php_ext}", 'i=-phpbbmodders-knowledgebase-acp-manage_module&amp;mode=settings&amp;parent_id=' . $row['article_category_id']),
 					'U_ARTICLE'        => $this->helper->route('phpbbmodders_knowledgebase_article', ['k' => $row['article_id']]),
 					'U_ARTICLE_EDIT'   => $this->helper->route('phpbbmodders_knowledgebase_posting', ['mode' => 'edit', 'id' => $row['article_category_id'], 'k' => $row['article_id']]),
 					'AUTHOR'           => $this->kb->get_author_display($row, $author_colours),
@@ -1424,6 +1440,10 @@ class acp_controller
 		if ($submit)
 		{
 			$this->require_form_key('kb_acp_articles');
+			if ($to_id === (int) $info['article_category_id'] || !$this->kb->get_cat_info($to_id))
+			{
+				trigger_error($this->language->lang('NO_DESTINATION_CATEGORY') . adm_back_link($this->u_action . '&amp;action=move&amp;aid=' . $article_id), E_USER_WARNING);
+			}
 			$this->kb->kb_move_article($article_id, $info['article_title'], $info['article_category_id'], $to_id, $info['display_order']);
 			meta_refresh(2, $this->u_action);
 			trigger_error($this->language->lang('ARTICLE_MOVED'));
@@ -1448,6 +1468,7 @@ class acp_controller
 		if (confirm_box(true))
 		{
 			$this->kb->kb_delete_article($article_id, $article['article_title']);
+			$this->notification_manager->delete_notifications('phpbbmodders.knowledgebase.notification.type.need_approval', $article_id);
 
 			// Select which method we'll use to obtain the post_id or topic_id information
 			try
@@ -2373,16 +2394,14 @@ class acp_controller
 			break;
 		}
 
-		// delete permissions
-		$sql = 'DELETE
-			FROM ' . $this->kb_users_table . '
-			WHERE category_id = ' . (int) $category_id;
-		$this->db->sql_query($sql);
-
-		$sql = 'DELETE
-			FROM ' . $this->kb_groups_table . '
-			WHERE category_id = ' . (int) $category_id;
-		$this->db->sql_query($sql);
+		// delete permissions and cross-listings, of the deleted subcategories too
+		foreach ([$this->kb_users_table, $this->kb_groups_table, $this->kb->get_article_categories_table()] as $table)
+		{
+			$sql = 'DELETE
+				FROM ' . $table . '
+				WHERE ' . $this->db->sql_in_set('category_id', array_map('intval', $category_ids));
+			$this->db->sql_query($sql);
+		}
 
 		return $errors;
 	}
@@ -2397,34 +2416,33 @@ class acp_controller
 	{
 		include_once($this->phpbb_root_path . 'includes/functions_posting.' . $this->php_ext);
 
-		// remove topics
-		$topics = $articles = $errors = [];
-		$sql = 'SELECT topic_id, article_id
+		// Each article goes with everything that belongs to it: its topic, files,
+		// revision, draft, co-authors and field values
+		$articles = $authors = $errors = [];
+		$sql = 'SELECT article_id, article_title, author_id
 			FROM ' . $this->articles_table . '
 			WHERE article_category_id = ' . (int) $cat_id;
 		$result = $this->db->sql_query($sql);
+		$rows = $this->db->sql_fetchrowset($result);
+		$this->db->sql_freeresult($result);
 
-		while ($row = $this->db->sql_fetchrow($result))
+		foreach ($rows as $row)
 		{
-			$topics[] = $row['topic_id'];
-			$articles[] = $row['article_id'];
+			$articles[] = (int) $row['article_id'];
+			$authors[] = (int) $row['author_id'];
+			$this->kb->kb_delete_article($row['article_id'], $row['article_title']);
 		}
-		delete_topics('topic_id', $topics, true, true, true);
-
-		// remove articles
-		$sql = 'DELETE
-			FROM ' . $this->articles_table . '
-			WHERE article_category_id = ' . (int) $cat_id;
-		$this->db->sql_query($sql);
 
 		// Select which method we'll use to obtain the post_id or topic_id information
 		if (!empty($articles))
 		{
+			$this->notification_manager->delete_notifications('phpbbmodders.knowledgebase.notification.type.need_approval', $articles);
+
 			try
 			{
 				$kb_search = $this->search_factory->get_active();
 				// remove index
-				$kb_search->index_remove($articles, []);
+				$kb_search->index_remove($articles, array_unique($authors));
 			}
 			catch (RuntimeException $e)
 			{
@@ -3371,7 +3389,7 @@ class acp_controller
 
 		$settings = [
 			'kb_search'           => 'bool',
-			'kb_per_page_search'  => 'int',
+			'kb_per_page_search'  => 'integer:1',
 			'kb_search_board'     => 'bool',
 			'kb_search_board_max' => 'integer:1:50',
 		];

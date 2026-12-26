@@ -261,7 +261,7 @@ class search
 			'a' => 'author',
 			't' => 'article_date',
 			'c' => 'article_category_id',
-			's' => (($show_results === 'posts') ? 'article_title' : 'category_name'),
+			's' => 'article_title',
 		];
 
 		// show_results should not change after this
@@ -285,7 +285,7 @@ class search
 		$u_show_results = '&amp;sr=' . $show_results;
 		$u_search_cat = implode('&amp;cat_ids%5B%5D=', $categories);
 
-		$search_url = append_sid("{$this->phpbb_root_path}knowledgebase/search", $u_sort_param . $u_show_results);
+		$search_url = append_sid($this->helper->route('phpbbmodders_knowledgebase_search', [], true, ''), $u_sort_param . $u_show_results, true, false, true);
 		$search_url .= ($u_hilit) ? '&amp;keywords=' . urlencode(htmlspecialchars_decode($keywords, ENT_COMPAT)) : '';
 		$search_url .= ($search_terms != 'all') ? '&amp;terms=' . $search_terms : '';
 		$search_url .= ($category_id) ? '&amp;cid=' . $category_id : '';

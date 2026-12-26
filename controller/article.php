@@ -23,6 +23,7 @@ use phpbb\user;
 use phpbbmodders\knowledgebase\inc\field\kb_field_type_factory;
 use phpbbmodders\knowledgebase\inc\functions_kb;
 use phpbbmodders\knowledgebase\textformatter\article_text;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 class article
 {
@@ -178,7 +179,7 @@ class article
 				WHERE article_id = ' . (int) $art_id;
 			$this->db->sql_query($sql);
 
-			return new \Symfony\Component\HttpFoundation\RedirectResponse($row['redirect_url']);
+			return new \Symfony\Component\HttpFoundation\RedirectResponse(htmlspecialchars_decode($row['redirect_url'], ENT_COMPAT));
 		}
 
 		$catrow = $this->kb->get_cat_info($row['article_category_id']);
@@ -237,14 +238,21 @@ class article
 		{
 			$count = -1;
 			// No DISTINCT: one user per post, and MSSQL cannot compare post_text
-			$sql = 'SELECT p.poster_id, p.post_time, p.post_subject, p.post_text, p.bbcode_uid, p.bbcode_bitfield, u.user_id, u.username
+			$sql = 'SELECT p.forum_id, p.poster_id, p.post_time, p.post_subject, p.post_text, p.bbcode_uid, p.bbcode_bitfield, u.user_id, u.username
 				FROM ' . POSTS_TABLE . ' p, ' . USERS_TABLE . ' u
 				WHERE p.topic_id = ' . (int) $comment_topic_id . '
+				AND p.post_visibility = ' . ITEM_APPROVED . '
 				AND (p.poster_id = u.user_id)
 				ORDER BY p.post_time ASC';
 			$res = $this->db->sql_query($sql);
 			while ($postrow = $this->db->sql_fetchrow($res))
 			{
+				// The forum's own permissions apply to its posts here too
+				if (!$this->auth->acl_get('f_read', (int) $postrow['forum_id']))
+				{
+					continue;
+				}
+
 				$count++;
 				if ($count > 0)
 				{
@@ -257,6 +265,13 @@ class article
 				}
 			}
 			$this->db->sql_freeresult($res);
+
+			// Nothing the visitor may read: the topic is gone, hidden or in a
+			// forum closed to them, so there are no comments to link to either
+			if ($count < 0)
+			{
+				$comment_topic_id = 0;
+			}
 
 			$temp_url = append_sid("{$this->phpbb_root_path}viewtopic." . $this->php_ext, 'f=' . $fid . '&amp;t=' . $row['topic_id']);
 		}
@@ -285,6 +300,9 @@ class article
 		include_once($this->phpbb_root_path . 'includes/functions_display.' . $this->php_ext);
 		$rank = phpbb_get_user_rank($this->user->data, false);
 
+		// To be copied and shared, so no session id
+		$direct_link = $this->helper->route('phpbbmodders_knowledgebase_article', ['k' => $art_id], false, '', UrlGeneratorInterface::ABSOLUTE_URL);
+
 		$this->template->assign_vars([
 			'ARTICLE_AUTHOR'      => $this->kb->get_author_display($row),
 			'ARTICLE_DESCRIPTION' => $row['article_description'],
@@ -299,8 +317,8 @@ class article
 			'U_DELETE_ART'        => $this->helper->route('phpbbmodders_knowledgebase_posting', ['mode' => 'delete', 'id' => $cat_id, 'k' => $art_id]),
 			'U_APPROVE_ART'       => $this->helper->route('phpbbmodders_knowledgebase_approve', ['id' => $art_id]),
 			'U_PRINT'             => $this->helper->route('phpbbmodders_knowledgebase_article', ['mode' => 'print', 'k' => $art_id]),
-			'U_ARTICLE'           => '[url=' . generate_board_url() . '/knowledgebase/article?k=' . $art_id . ']' . $row['article_title'] . '[/url]',
-			'U_DIRECT_LINK'       => generate_board_url() . '/knowledgebase/article?k=' . $art_id,
+			'U_ARTICLE'           => '[url=' . $direct_link . ']' . $row['article_title'] . '[/url]',
+			'U_DIRECT_LINK'       => $direct_link,
 			'COMMENTS'            => ($comment_topic_id) ? $this->language->lang('COMMENTS') . $this->language->lang('COLON') . ' ' . $count : '',
 			'U_COMMENTS'          => ($comment_topic_id) ? $temp_url : '',
 			'S_CAN_EDIT'          => $this->kb->acl_kb_get_any($article_categories, 'kb_m_edit') || ($is_own_article && $this->kb->acl_kb_get_any($article_categories, 'kb_u_edit') || $this->auth->acl_get('a_manage_kb')),

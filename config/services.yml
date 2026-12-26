@@ -356,6 +356,7 @@ services:
             - '%tables.kb_users_table%'
             - '%tables.kb_groups_table%'
             - '@phpbbmodders.knowledgebase.alternative_styles'
+            - '@notification_manager'
             - '@phpbbmodders.knowledgebase.intro'
 
     phpbbmodders.knowledgebase.controller.set_order:
