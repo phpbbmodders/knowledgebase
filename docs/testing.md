@@ -1804,8 +1804,9 @@ redirect addresses with `&`, missing files on the download page, and data left b
 or a category is deleted.
 
 - PHPUnit on phpBB 3.3.x and master with MySQL and PostgreSQL fixtures: 610 tests. The only errors
-  are SQLite "database (table) is locked" on Claude's machine, 3 on 3.3.x and 14 on master; `main`
-  gives the same ones there, and they pass in CI. phpBB master moved to PHPUnit 11 on
+  are SQLite "database (table) is locked" on Claude's machine, 3 on 3.3.x and 14 on master, on `main`
+  as well. PHP 8.5.4 causes them: closing an SQLite result does nothing there, fixed in PHP 8.5.6
+  (php/php-src#21483). CI runs PHP 8.3, where they pass. phpBB master moved to PHPUnit 11 on
   12/20/2026, which only accepts static data providers, so all of them are static now.
 - `phpbb-test-board/feature_checks.py` in phpbb-release-tools now also covers the edit link, the
   missing inline attachment, both searches, the file deletion and the category deletion.
