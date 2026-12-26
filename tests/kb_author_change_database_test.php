@@ -82,7 +82,7 @@ class kb_author_change_database_test extends \PHPUnit\Framework\TestCase
 		}
 	}
 
-	public function engines(): array
+	public static function engines(): array
 	{
 		return [['mysql'], ['postgres']];
 	}

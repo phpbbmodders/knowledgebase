@@ -55,7 +55,7 @@ class kb_acp_announcement_forum_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame(['kb_forum_id' => 0, 'kb_anounce' => 0], $this->saved($submitted));
 	}
 
-	public function none(): array
+	public static function none(): array
 	{
 		return [
 			'none chosen'    => [['forum_id' => 0]],

@@ -56,7 +56,7 @@ class kb_attachment_permissions_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame($allowed ? null : 403, $GLOBALS['kb_attachment_status']);
 	}
 
-	public function article_visibility()
+	public static function article_visibility()
 	{
 		$draft = \phpbbmodders\knowledgebase\inc\functions_kb::STATUS_DRAFT;
 		$new = \phpbbmodders\knowledgebase\inc\functions_kb::STATUS_NEW;

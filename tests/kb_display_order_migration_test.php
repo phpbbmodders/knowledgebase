@@ -192,7 +192,7 @@ class kb_display_order_migration_test extends \PHPUnit\Framework\TestCase
 		$this->assertNotContains(0, $orders);
 	}
 
-	public function engines(): array
+	public static function engines(): array
 	{
 		return [['sqlite'], ['mysql'], ['postgres']];
 	}

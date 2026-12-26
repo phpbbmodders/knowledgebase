@@ -50,7 +50,7 @@ class kb_acp_counts_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame($expected_count, (int) $config['kb_num_articles']);
 	}
 
-	public function count_actions()
+	public static function count_actions()
 	{
 		return [['show_articles', 8, 8], ['search_settings', 0, 2]];
 	}

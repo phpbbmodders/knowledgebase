@@ -55,7 +55,7 @@ class kb_acp_first_category_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame(2, $inserted['right_id']);
 	}
 
-	public function empty_max_values()
+	public static function empty_max_values()
 	{
 		return ['NULL (MySQL, PostgreSQL, SQLite)' => [null], 'empty string (MSSQL)' => ['']];
 	}

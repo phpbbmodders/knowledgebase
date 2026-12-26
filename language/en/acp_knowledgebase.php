@@ -206,6 +206,7 @@ $lang = array_merge($lang, [
 'LOG_CATS_DEL_MOVE_POSTS'                    => '<strong>Remove Category</strong> %2$s<br><strong>and moved to an article in</strong> %1$s',
 'LOG_KB_FIELD_DELETE'                        => '<strong>Deleted custom field</strong><br> %s',
 'LOG_CATS_DEL_CAT'                           => '<strong>Remove Category</strong><br> %s',
+'LOG_CATS_DEL_MOVE_CATS'                     => '<strong>Remove Category</strong> %2$s<br><strong>and moved its subcategories to</strong> %1$s',
 'LOG_CATS_DEL_MOVE_POSTS_CATS'               => '<strong>Remove Category </strong> %2$s<br><strong>with subcategories, articles moved to</strong> %1$s',
 'LOG_CATS_DEL_POSTS_MOVE_CATS'               => '<strong>Remove Category </strong> %2$s <strong>with articles, subcategory moved to</strong> %1$s',
 'LOG_CATS_DEL_POSTS_CATS'                    => '<strong>Remove Category with articles and subcategories</strong><br> %s',

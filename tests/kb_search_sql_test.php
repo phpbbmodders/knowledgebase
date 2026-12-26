@@ -61,7 +61,7 @@ class kb_search_sql_test extends \PHPUnit\Framework\TestCase
 		if ($class === kb_fulltext_mysql::class) $this->assertStringContainsString("AGAINST ('migration''s' IN BOOLEAN MODE)", $sql);
 	}
 
-	public function keyword_backends()
+	public static function keyword_backends()
 	{
 		return [[kb_fulltext_mysql::class, "migration's"], [kb_fulltext_postgres::class, '+migration']];
 	}

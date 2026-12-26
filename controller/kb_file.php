@@ -169,6 +169,13 @@ class kb_file
 			$attachment['physical_filename'] = 'thumb_' . $attachment['physical_filename'];
 		}
 
+		$upload_file = upload_directory::path($this->phpbb_root_path) . $attachment['physical_filename'];
+		if (!is_file($upload_file))
+		{
+			send_status_line(404, 'Not Found');
+			trigger_error('ERROR_NO_ATTACHMENT');
+		}
+
 		$response = new Response();
 		// Content-type header
 		$response->headers->set('Content-Type', $attachment['mimetype']);
@@ -190,12 +197,12 @@ class kb_file
 			);
 		}
 		$response->headers->set('Content-Disposition', $disposition);
+		$response->headers->set('X-Content-Type-Options', 'nosniff');
 
 		// Set expires header for browser cache
 		$time = new \Datetime();
 		$response->setExpires($time->modify('+1 month'));
 
-		$upload_file = upload_directory::path($this->phpbb_root_path) . $attachment['physical_filename'];
 		$response->setContent(file_get_contents($upload_file));
 
 		return $response;

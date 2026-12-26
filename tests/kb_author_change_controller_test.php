@@ -17,7 +17,7 @@ class kb_author_change_controller_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame($expected, $controller->main()->getStatusCode());
 	}
 
-	public function access_cases(): array
+	public static function access_cases(): array
 	{
 		return [
 			'guest' => [1, true, true, 2, false, 403],

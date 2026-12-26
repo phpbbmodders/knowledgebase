@@ -136,7 +136,7 @@ class kb_single_select_field_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame(3, preg_match_all('/name: phpbbmodders\.knowledgebase\.field_type/', $services));
 	}
 
-	public function single_classes(): array
+	public static function single_classes(): array
 	{
 		return [[kb_single_select_field_type::class], [kb_radio_select_field_type::class]];
 	}

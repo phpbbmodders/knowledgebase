@@ -276,6 +276,13 @@ class posting
 				trigger_error('ARTICLE_NO_EXISTS');
 			}
 
+			// The list of all categories links here with id=0, and a saved link
+			// can name a category deleted since: edit the article in its own
+			if ($mode === 'edit' && !$this->kb->get_cat_info($cat_id))
+			{
+				$cat_id = (int) $row['article_category_id'];
+			}
+
 			$article_author_id = $row['author_id'];
 
 			$is_own_article = $this->kb->is_article_author($art_id, (int) $article_author_id, (int) $row['author_type']);
@@ -351,6 +358,7 @@ class posting
 			{
 				$art_info = $this->kb->get_kb_article_info($art_id);
 				$this->kb->kb_delete_article($art_id, $art_info['article_title']);
+				$this->notification_manager->delete_notifications('phpbbmodders.knowledgebase.notification.type.need_approval', $art_id);
 				if ($kb_search)
 				{
 					$author_ids[] = $art_info['author_id'];
@@ -1135,9 +1143,14 @@ class posting
 			);
 		}
 
+		// Files are uploaded and deleted through this address, so an edit has to
+		// name its article there: its files belong to it, not to a new article
+		$plupload_params = $edit ? ['mode' => 'edit', 'id' => $cat_id, 'k' => $art_id] : ['id' => $cat_id];
+
 		$this->template->assign_vars([
 				'L_POST_A'          => ($mode == 'edit') ? $this->language->lang('EDIT_ARTICLE') : ($is_redirect ? $this->language->lang('KB_SUBMIT_REDIRECT') : $this->language->lang('ADD_ARTICLE')),
 				'CATEGORY_NAME'     => $category_name,
+				'U_VIEW_FORUM'      => $this->helper->route('phpbbmodders_knowledgebase_category', ['id' => $cat_id]),
 				'DESCR'             => $article_description,
 				'DESCR_MAX_LENGTH'  => $this->kb->get_description_max_length(),
 				'TOPIC_TITLE'       => $article_title,
@@ -1191,7 +1204,7 @@ class posting
 				'FILESIZE'                => $this->config['kb_max_filesize'],
 				'FILTERS'                 => $this->kb->generate_filter_string(),
 				'CHUNK_SIZE'              => $this->plupload->get_chunk_size(),
-				'S_PLUPLOAD_URL'          => generate_board_url() . '/knowledgebase/posting?id=' . $cat_id,
+				'S_PLUPLOAD_URL'          => $this->helper->route('phpbbmodders_knowledgebase_posting', $plupload_params, false),
 				'MAX_ATTACHMENTS'         => (!$this->auth->acl_get('a_manage_kb')) ? $this->config['kb_max_attachments'] : 0,
 				'ATTACH_ORDER'            => 'desc',
 				'L_TOO_MANY_ATTACHMENTS'  => $this->language->lang('TOO_MANY_ATTACHMENTS', $this->config['kb_max_attachments']),

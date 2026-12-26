@@ -97,7 +97,7 @@ class kb_board_search_test extends \PHPUnit\Framework\TestCase
 		return new \phpbb\event\data($data);
 	}
 
-	private function some_matches(int $total = 7): array
+	private static function some_matches(int $total = 7): array
 	{
 		return ['total' => $total, 'rows' => [['TITLE' => 'An article', 'SNIPPET' => 'text', 'CATEGORY' => 'Cat', 'DATE' => 'today', 'U_VIEW' => '/a', 'U_CAT' => '/c']]];
 	}
@@ -124,9 +124,9 @@ class kb_board_search_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame([], $assigned['blocks']);
 	}
 
-	public function searches_without_a_block(): array
+	public static function searches_without_a_block(): array
 	{
-		$found = $this->some_matches();
+		$found = self::some_matches();
 
 		return [
 			'no keywords'                 => [[], [], true, $found, true, ['keywords' => '']],
@@ -231,7 +231,7 @@ class kb_board_search_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame($expected, $plain->invoke($search, ['article_body' => '<r>stored</r>', 'bbcode_uid' => '', 'article_markdown' => 0]));
 	}
 
-	public function rendered_articles(): array
+	public static function rendered_articles(): array
 	{
 		return [
 			'headings, paragraphs and a list'  => ['<h2>Before you begin</h2><p>Keep a <strong>backup</strong>.</p><ul><li>One</li><li>Two</li></ul>', 'Before you begin Keep a backup. One Two'],

@@ -51,7 +51,7 @@ class kb_alias_test extends \PHPUnit\Framework\TestCase
 		$controller->kb_alias_path('article');
 	}
 
-	public function route_paths()
+	public static function route_paths()
 	{
 		return [
 			['/app.php/knowledgebase', 'k=7&name=a%26b', '/app.php/knowledgebase/article?k=7&name=a%26b'],

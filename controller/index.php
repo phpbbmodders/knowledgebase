@@ -157,7 +157,7 @@ class index
 				'SUBCATS'         => $this->kb->get_cat_list($exclude_cats),
 				'ARTICLE_TITLE'   => $art_row['article_title'] ?? '',
 				'U_ARTICLE'       => (isset($art_row['article_id'])) ? $this->helper->route('phpbbmodders_knowledgebase_article', ['k' => $art_row['article_id']]) : '',
-				'ARTICLE_TIME'    => ($art_count) ? $this->user->format_date($art_row['article_date']) : '',
+				'ARTICLE_TIME'    => (isset($art_row['article_date'])) ? $this->user->format_date($art_row['article_date']) : '',
 				'ARTICLE_AUTHOR'  => (isset($art_row['author_id'])) ? $this->kb->get_author_display($art_row) : '',
 				'NEED_APPROVE'    => !($art_row['approved'] ?? false),
 			]);

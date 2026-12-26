@@ -148,7 +148,7 @@ class category
 			}
 		}
 
-		$per_page = $this->config['kb_articles_per_page'];
+		$per_page = $this->config['kb_articles_per_page'] ?: 10;
 		$sort_type = $this->config['kb_sort_type'];
 
 		$order_by = ' ORDER BY a.display_order ASC';
@@ -325,7 +325,7 @@ class category
 						WHERE a.article_category_id = ' . (int) $cat_row['category_id'] . '
 						AND a.article_date =
 							(SELECT MAX(article_date) AS max FROM ' . $this->articles_table . '
-								WHERE article_category_id = ' . (int) $cat_row['category_id'] . ' ' . $sql_where . ')';
+								WHERE article_category_id = ' . (int) $cat_row['category_id'] . ' ' . $where . ')';
 				$res = $this->db->sql_query($sql);
 				$art_row = $this->db->sql_fetchrow($res);
 				$this->db->sql_freeresult($res);

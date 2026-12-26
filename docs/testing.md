@@ -1790,3 +1790,29 @@ table is locked" (SQLite 3.46.1, PHP 8.5.4) on `main` as well; they pass in CI.
 On boards, from empty folders: `legacy_tables_upgrade.sh` passed on all ten (phpBB 3.3.20 and
 4.0.0-a3-dev, SQLite, MySQL, MariaDB, PostgreSQL, MSSQL), and `kinerity_import_upgrade.sh` passed
 on 3.3.20 (SQLite, MySQL, MariaDB, PostgreSQL) and 4.0.0-a3-dev (MySQL, MariaDB, PostgreSQL).
+
+## Editing from the list of all categories, and a full check for other errors - 12/26/2026
+
+panhead reported on phpBB.com that Edit answered "This category does not exist". The list of all
+categories, which is what the index shows by default, builds its edit links with `id=0`, and the
+posting page refused that. An edit now falls back to the article's own category.
+
+Claude then read the whole extension for other errors and fixed the ones found: article pages with a
+deleted inline attachment, searches in titles, texts or descriptions only and results sorted by title,
+deleting a file while editing, links without `app.php`, comments showing unapproved or deleted posts,
+redirect addresses with `&`, missing files on the download page, and data left behind when an article
+or a category is deleted.
+
+- PHPUnit on phpBB 3.3.x and master with MySQL and PostgreSQL fixtures: 610 tests. The only errors
+  are SQLite "database (table) is locked" on Claude's machine, 3 on 3.3.x and 14 on master, on `main`
+  as well. PHP 8.5.4 causes them: closing an SQLite result does nothing there, fixed in PHP 8.5.6
+  (php/php-src#21483). CI runs PHP 8.3, where they pass. phpBB master moved to PHPUnit 11 on
+  12/20/2026, which only accepts static data providers, so all of them are static now.
+- `phpbb-test-board/feature_checks.py` in phpbb-release-tools now also covers the edit link, the
+  missing inline attachment, both searches, the file deletion and the category deletion.
+  `db-matrix.sh` passed on all ten boards (phpBB 3.3.20 and 4.0.0-a3-dev; SQLite, MySQL, MariaDB,
+  PostgreSQL, MSSQL).
+- On 3.3.20 with SQLite only: comments, redirects, the edit form's heading link and the last article
+  shown for a subcategory. Claude saw these fail before the change and work after it.
+- Not run on a board: the links in e-mails and in the announcement topic, and the attachment, orphan
+  and lost-file pages of the ACP.

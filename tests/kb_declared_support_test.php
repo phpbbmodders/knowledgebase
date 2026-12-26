@@ -47,7 +47,7 @@ class kb_declared_support_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame($expected, ext::php_version_meets_minimum($running), $running);
 	}
 
-	public function php_versions(): array
+	public static function php_versions(): array
 	{
 		return [
 			'8.0 is too old'            => ['8.0.30', false],

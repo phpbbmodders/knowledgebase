@@ -24,6 +24,7 @@ use phpbb\language\language;
 use phpbb\log\log;
 use phpbb\template\template;
 use phpbb\user;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 class functions_kb
 {
@@ -2055,6 +2056,10 @@ class functions_kb
 			WHERE article_id = ' . (int) $id;
 		$this->db->sql_query($sql);
 
+		$sql = 'DELETE FROM ' . $this->article_co_authors_table . '
+			WHERE article_id = ' . (int) $id;
+		$this->db->sql_query($sql);
+
 		$this->delete_article_revision((int) $id);
 		$this->delete_article_draft_edit((int) $id);
 
@@ -2211,7 +2216,7 @@ class functions_kb
 		$topic_text .= "\n";
 		$topic_text .= '[b]' . $this->language->lang('CATEGORY') . $this->language->lang('COLON') . '[/b] {KB_CATEGORY}';
 		$topic_text .= "\n\n";
-		$topic_text .= '[b][url=' . generate_board_url() . '/knowledgebase/article?k=' . $new . ']' . $this->language->lang('READ_FULL') . '[/url][/b]';
+		$topic_text .= '[b][url=' . $this->helper->route('phpbbmodders_knowledgebase_article', ['k' => $new], false, '', UrlGeneratorInterface::ABSOLUTE_URL) . ']' . $this->language->lang('READ_FULL') . '[/url][/b]';
 
 		generate_text_for_storage($topic_text, $bbcode_uid, $bitfield, $options, true, true, true);
 		$topic_text = self::insert_plain_text($topic_text, [
@@ -2364,10 +2369,19 @@ class functions_kb
 		krsort($attachments);
 //		preg_match_all('#<!\-\- ia([0-9]+) \-\->(.*?)<!\-\- ia\1 \-\->#', $text, $matches, PREG_PATTERN_ORDER);
 		preg_match_all('#<!-- ia([0-9]+) -->(.*?)<!-- ia\1 -->#', $text, $matches, PREG_PATTERN_ORDER);
-		$replace = [];
+		$replace = $shown = [];
 		foreach ($matches[0] as $num => $capture)
 		{
 			$index = $matches[1][$num];
+
+			// The file was deleted, or the number was never right
+			if (!isset($attachments[$index]))
+			{
+				$replace['from'][] = $capture;
+				$replace['to'][] = sprintf($this->language->lang('MISSING_INLINE_ATTACHMENT'), htmlspecialchars($matches[2][$num]));
+				continue;
+			}
+
 			// Both values are user-supplied (upload filename, submitted
 			// comment) and end up in raw HTML output below - never trust
 			// them unescaped.
@@ -2395,13 +2409,13 @@ class functions_kb
 				}
 				else
 				{
-					$icon = ($extensions[$attachments[$index]['extension']]['upload_icon']) ? '<img src="' . generate_board_url() . '/images/upload_icons/' . $extensions[$attachments[$index]['extension']]['upload_icon'] . '" alt="">' : '';
+					$icon = !empty($extensions[$attachments[$index]['extension']]['upload_icon']) ? '<img src="' . generate_board_url() . '/images/upload_icons/' . $extensions[$attachments[$index]['extension']]['upload_icon'] . '" alt="">' : '';
 					$replacement = '<dl class="file"><dt>' . $icon . ' <a class="postlink" href="' . $this->helper->route('phpbbmodders_knowledgebase_kb_file', ['id' => $attachments[$index]['attach_id']]) . '">' . $filename . '</a></dt></dl>';
 				}
 			}
 			$replace['from'][] = $matches[0][$num];
-			$replace['to'][] = (isset($attachments[$index])) ? $replacement : sprintf($this->language->lang('MISSING_INLINE_ATTACHMENT'), htmlspecialchars($matches[2][array_search($index, $matches[1])]));
-			$unset_tpl[] = $index;
+			$replace['to'][] = $replacement;
+			$shown[$index] = true;
 		}
 
 		if (isset($replace['from']))
@@ -2409,16 +2423,8 @@ class functions_kb
 			$text = str_replace($replace['from'], $replace['to'], $text);
 		}
 
-		if (isset($unset_tpl))
-		{
-			foreach ($attachments as $num => $attach)
-			{
-				if (array_key_exists($num, $unset_tpl))
-				{
-					unset($attachments[$unset_tpl[$num]]);
-				}
-			}
-		}
+		// The files placed in the text are not listed below it again
+		$attachments = array_diff_key($attachments, $shown);
 
 		if (count($attachments))
 		{
@@ -2450,7 +2456,7 @@ class functions_kb
 					}
 					else
 					{
-						$icon = ($extensions[$value['extension']]['upload_icon']) ? '<img src="' . generate_board_url() . '/images/upload_icons/' . $extensions[$value['extension']]['upload_icon'] . '" alt="">' : '';
+						$icon = !empty($extensions[$value['extension']]['upload_icon']) ? '<img src="' . generate_board_url() . '/images/upload_icons/' . $extensions[$value['extension']]['upload_icon'] . '" alt="">' : '';
 						$text .= '<dd><dl class="file"><dt>' . $icon . ' <a class="postlink" href="' . $this->helper->route('phpbbmodders_knowledgebase_kb_file', ['id' => $value['attach_id']]) . '">' . $filename . '</a></dt>' . $comment;
 					}
 					$text .= '</dl></dd>';
