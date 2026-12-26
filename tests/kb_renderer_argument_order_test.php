@@ -50,7 +50,7 @@ class kb_renderer_argument_order_test extends \PHPUnit\Framework\TestCase
 		$this->assertTrue($captured['S_USER_LOGGED_IN']);
 	}
 
-	public function orders(): array
+	public static function orders(): array
 	{
 		$orders = [];
 		foreach ([['user', 'config', 'auth'], ['auth', 'config', 'user'], ['config', 'user', 'auth'], ['auth', 'user', 'config'], ['user', 'auth', 'config'], ['config', 'auth', 'user']] as $order)

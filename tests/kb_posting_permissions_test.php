@@ -71,7 +71,7 @@ class kb_posting_permissions_test extends \PHPUnit\Framework\TestCase
 		}
 	}
 
-	public function posting_modes()
+	public static function posting_modes()
 	{
 		return [['edit', 'permission gates passed'], ['delete', 'permission gates passed'], ['', 'RULES_KB_ADD_CANNOT']];
 	}
@@ -115,7 +115,7 @@ class kb_posting_permissions_test extends \PHPUnit\Framework\TestCase
 		$controller->post_article();
 	}
 
-	public function edit_categories()
+	public static function edit_categories()
 	{
 		return [
 			'all categories'               => [0, 1],

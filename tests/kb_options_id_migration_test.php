@@ -43,7 +43,7 @@ class kb_options_id_migration_test extends \PHPUnit\Framework\TestCase
 		if ($this->sqlite_fixture) @unlink($this->sqlite_fixture);
 	}
 
-	public function engines()
+	public static function engines()
 	{
 		return [['sqlite'], ['mysql'], ['postgres']];
 	}

@@ -42,7 +42,7 @@ class kb_acp_sort_type_test extends \PHPUnit\Framework\TestCase
 		$this->assertGreaterThan(40, strlen($lang[$explain]), $explain);
 	}
 
-	public function choices(): array
+	public static function choices(): array
 	{
 		return [
 			'fixed'      => ['KB_SORT_FIXED', 'KB_SORT_FIXED_EXPLAIN', 'Fixed'],

@@ -63,7 +63,7 @@ class kb_hierarchical_default_test extends \PHPUnit\Framework\TestCase
 		$this->assertStringNotContainsString('kb_flat_index', file_get_contents(self::ROOT . '/' . $path), $path);
 	}
 
-	public function code_that_reads_the_setting(): array
+	public static function code_that_reads_the_setting(): array
 	{
 		return [
 			['controller/index.php'], ['controller/category.php'], ['controller/acp_controller.php'], ['event/listener.php'],

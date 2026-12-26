@@ -36,7 +36,7 @@ class kb_description_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame($expected, $this->kb($config)->get_description_max_length());
 	}
 
-	public function max_length_provider(): array
+	public static function max_length_provider(): array
 	{
 		return [
 			'not configured'   => [[], 255],

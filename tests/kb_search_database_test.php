@@ -242,7 +242,7 @@ class kb_search_database_test extends \PHPUnit\Framework\TestCase
 		}
 	}
 
-	public function engines()
+	public static function engines()
 	{
 		return [['mysql'], ['postgres']];
 	}

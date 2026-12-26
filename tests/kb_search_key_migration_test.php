@@ -59,7 +59,7 @@ class kb_search_key_migration_test extends \PHPUnit\Framework\TestCase
 		$this->assertCount(2, $queries);
 	}
 
-	public function old_key_names(): array
+	public static function old_key_names(): array
 	{
 		$other = [['word_id', 1, 'word_id'], ['article_id', 1, 'article_id']];
 		$old_columns = ['article_id', 'word_id', 'title_match'];

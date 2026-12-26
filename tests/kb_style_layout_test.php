@@ -37,7 +37,7 @@ class kb_style_layout_test extends \PHPUnit\Framework\TestCase
 		$this->assertFileExists(self::ROOT . '/styles/all/' . $path);
 	}
 
-	public function shipped_files(): array
+	public static function shipped_files(): array
 	{
 		$files = [];
 		foreach (['kb_approve_body', 'kb_article_body', 'kb_article_body_print', 'kb_cat_body', 'kb_cat_list', 'kb_index_body', 'kb_my_articles_body', 'kb_nav_tabs', 'kb_notice_body', 'kb_post_body', 'kb_queue_body', 'kb_recent_changes_body', 'kb_search_body', 'kb_search_results'] as $template)
@@ -174,7 +174,7 @@ class kb_style_layout_test extends \PHPUnit\Framework\TestCase
 		$this->assertStringContainsString('<tr class="bg1">', $html);
 	}
 
-	public function article_tables(): array
+	public static function article_tables(): array
 	{
 		return [['kb_cat_body'], ['kb_queue_body'], ['kb_my_articles_body']];
 	}

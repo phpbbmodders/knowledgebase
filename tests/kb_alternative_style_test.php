@@ -127,7 +127,7 @@ class kb_alternative_style_test extends \PHPUnit\Framework\TestCase
 		$this->assertNull($this->styles()->custom_file_path($name));
 	}
 
-	public function names_that_must_not_resolve(): array
+	public static function names_that_must_not_resolve(): array
 	{
 		return [
 			'empty'              => [''],
@@ -160,7 +160,7 @@ class kb_alternative_style_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame($expected, $this->styles()->parse_choice($choice));
 	}
 
-	public function choices(): array
+	public static function choices(): array
 	{
 		return [
 			'bundled'            => ['bundled:slate', ['bundled', 'slate']],
@@ -262,7 +262,7 @@ class kb_alternative_style_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame($expected, $this->assigned_by_the_page_header($config)['S_KB_FLAT_INDEX']);
 	}
 
-	public function flat_settings(): array
+	public static function flat_settings(): array
 	{
 		return [
 			'hierarchical off'            => [['kb_hierarchical_index' => '0'], true],
@@ -435,7 +435,7 @@ class kb_alternative_style_test extends \PHPUnit\Framework\TestCase
 		$this->call($controller, 'validate_alternative_style');
 	}
 
-	public function unavailable_when_switching_on(): array
+	public static function unavailable_when_switching_on(): array
 	{
 		return [['custom:nothere.css'], ['custom:../outside.css'], ['bundled:nothere'], [''], ['slate']];
 	}

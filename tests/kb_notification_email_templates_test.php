@@ -34,7 +34,7 @@ class kb_notification_email_templates_test extends \PHPUnit\Framework\TestCase
 		}
 	}
 
-	public function notification_types()
+	public static function notification_types()
 	{
 		return [[need_approval::class], [approve::class], [disapprove::class]];
 	}
@@ -49,7 +49,7 @@ class kb_notification_email_templates_test extends \PHPUnit\Framework\TestCase
 		$this->assertStringContainsString('{EMAIL_SIG}', $text);
 	}
 
-	public function email_templates(): array
+	public static function email_templates(): array
 	{
 		return [['user_need_approval.txt'], ['article_approve.txt'], ['article_disapprove.txt']];
 	}

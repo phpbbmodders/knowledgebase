@@ -77,7 +77,7 @@ class kb_acp_csrf_test extends \PHPUnit\Framework\TestCase
 		$this->fail('A forged request must be rejected');
 	}
 
-	public function forged_requests()
+	public static function forged_requests()
 	{
 		return [
 			['orphan', [], ['submit'], [], ''],
@@ -129,7 +129,7 @@ class kb_acp_csrf_test extends \PHPUnit\Framework\TestCase
 		$this->assertTrue($method->invoke($this->controller, $key));
 	}
 
-	public function batch_keys()
+	public static function batch_keys()
 	{
 		return [['kb_acp_extra_files', true], ['kb_acp_extra_files', false], ['kb_acp_lost_files', true], ['kb_acp_lost_files', false]];
 	}
@@ -166,7 +166,7 @@ class kb_acp_csrf_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame('probe,' . $action . ',' . ($post ? '0' : '1'), $this->config['search_indexing_state']);
 	}
 
-	public function search_requests()
+	public static function search_requests()
 	{
 		return [['create', true], ['create', false], ['delete', true], ['delete', false]];
 	}

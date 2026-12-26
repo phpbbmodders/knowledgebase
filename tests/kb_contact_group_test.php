@@ -53,7 +53,7 @@ class kb_contact_group_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame([], $queries);
 	}
 
-	public function unset_values()
+	public static function unset_values()
 	{
 		return [[null], [0], ['0'], [-3]];
 	}
@@ -84,7 +84,7 @@ class kb_contact_group_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame($expected, $group['colour']);
 	}
 
-	public function colours()
+	public static function colours()
 	{
 		return [['AA0000', 'AA0000'], ['aa00ff', 'aa00ff'], ['', ''], ['red', ''], ['12345', ''], ['"><script>', '']];
 	}

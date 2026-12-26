@@ -23,7 +23,7 @@ class kb_required_field_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame($missing, functions_kb::is_required_field_missing($field, $values, $submitted));
 	}
 
-	public function cases(): array
+	public static function cases(): array
 	{
 		return [
 			'optional field, nothing chosen'            => [['field_required' => '0'], self::VALUES, [], false],

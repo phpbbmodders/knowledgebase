@@ -65,7 +65,7 @@ class kb_phpbb4_compat_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame(['avatar' => 'a.png', 'id' => 2], $this->type($class, true, ['moderator' => 2, 'author_id' => 2])->get_avatar());
 	}
 
-	public function avatar_types(): array
+	public static function avatar_types(): array
 	{
 		return [
 			'approve'       => [approve::class],
@@ -107,7 +107,7 @@ class kb_phpbb4_compat_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame($expected, $this->upload_path($config));
 	}
 
-	public function upload_settings(): array
+	public static function upload_settings(): array
 	{
 		return [
 			'3.3.x upload_path'              => [['upload_path' => 'files'], 'files'],

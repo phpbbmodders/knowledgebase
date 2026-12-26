@@ -44,7 +44,7 @@ class kb_acp_contact_group_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame([], $queries);
 	}
 
-	public function none_values()
+	public static function none_values()
 	{
 		return [[0], [-1]];
 	}

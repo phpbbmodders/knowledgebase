@@ -27,7 +27,7 @@ class kb_queue_display_test extends \PHPUnit\Framework\TestCase
 		);
 	}
 
-	public function display_provider(): array
+	public static function display_provider(): array
 	{
 		return [
 			'default needs attention'          => ['', false, 'attention', 0, false, ''],

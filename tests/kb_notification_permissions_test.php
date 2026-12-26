@@ -51,7 +51,7 @@ class kb_notification_permissions_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame([], $notification->check_permission('kb_m_approve', 1));
 	}
 
-	public function notification_types()
+	public static function notification_types()
 	{
 		return [[need_approval::class], [approve::class], [disapprove::class]];
 	}

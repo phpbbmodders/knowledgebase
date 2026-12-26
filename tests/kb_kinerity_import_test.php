@@ -79,7 +79,7 @@ class kb_kinerity_import_test extends \PHPUnit\Framework\TestCase
 		if ($this->sqlite_fixture) @unlink($this->sqlite_fixture);
 	}
 
-	public function engines()
+	public static function engines()
 	{
 		return [['sqlite'], ['mysql'], ['postgres']];
 	}
@@ -796,7 +796,7 @@ line two</t>'],
 		$this->assertSame($expected, kinerity_import::map_visibility($visibility));
 	}
 
-	public function visibilities()
+	public static function visibilities()
 	{
 		return [
 			'approved'    => [1, [1, functions_kb::STATUS_ACTIVE]],

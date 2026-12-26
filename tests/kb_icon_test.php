@@ -64,7 +64,7 @@ class kb_icon_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame('icon fa-' . $old . ' fa-fw', $three::classes($old));
 	}
 
-	public function outline_icons(): array
+	public static function outline_icons(): array
 	{
 		return [
 			'blank page'    => ['file-o', 'file'],

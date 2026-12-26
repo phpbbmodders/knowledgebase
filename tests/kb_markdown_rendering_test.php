@@ -25,7 +25,7 @@ class kb_markdown_rendering_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame($expected, factory::prefix_fragment($url));
 	}
 
-	public function fragments(): array
+	public static function fragments(): array
 	{
 		return [
 			'slug'                    => ['#basic-usage', '#kb-basic-usage'],

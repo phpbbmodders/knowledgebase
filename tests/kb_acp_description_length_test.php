@@ -31,7 +31,7 @@ class kb_acp_description_length_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame($expected, $this->valid($submitted));
 	}
 
-	public function submitted_provider(): array
+	public static function submitted_provider(): array
 	{
 		return [
 			'default'            => [255, 255],

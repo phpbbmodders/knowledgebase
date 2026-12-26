@@ -172,7 +172,7 @@ class kb_adopt_original_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame($after, $this->adopt(['kb_search_type' => $before])['kb_search_type']);
 	}
 
-	public function search_types(): array
+	public static function search_types(): array
 	{
 		return [
 			'original'      => ['sheer\\knowledgebase\\search\\backend\\kb_fulltext_native', 'phpbbmodders\\knowledgebase\\search\\backend\\kb_fulltext_native'],
@@ -322,7 +322,7 @@ class kb_adopt_original_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame($skipped, (bool) $migration->effectively_installed());
 	}
 
-	public function first_migration_cases(): array
+	public static function first_migration_cases(): array
 	{
 		return [
 			'fresh board'                    => [[], false],
@@ -334,7 +334,7 @@ class kb_adopt_original_test extends \PHPUnit\Framework\TestCase
 		];
 	}
 
-	public function engines(): array
+	public static function engines(): array
 	{
 		return [['sqlite'], ['mysql'], ['postgres']];
 	}

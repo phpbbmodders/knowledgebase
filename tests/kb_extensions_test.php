@@ -157,7 +157,7 @@ class kb_extensions_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame($group, (int) $this->pdo->query("SELECT group_id FROM extensions WHERE extension = 'new_image_probe'")->fetchColumn());
 	}
 
-	public function valid_groups()
+	public static function valid_groups()
 	{
 		return [[0], [1]];
 	}

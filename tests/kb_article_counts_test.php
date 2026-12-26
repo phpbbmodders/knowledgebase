@@ -62,7 +62,7 @@ class kb_article_counts_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame([2], array_map('intval', $pdo->query('SELECT article_id FROM article_co_authors')->fetchAll(\PDO::FETCH_COLUMN)), 'Only the deleted article loses its co-authors');
 	}
 
-	public function article_statuses()
+	public static function article_statuses()
 	{
 		return [[functions_kb::STATUS_DRAFT, 0], [functions_kb::STATUS_NEW, 1], [functions_kb::STATUS_ACTIVE, 1]];
 	}
