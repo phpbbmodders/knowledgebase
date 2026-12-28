@@ -1886,6 +1886,10 @@ and 4.0.0-a3-dev, each with SQLite, MySQL, MariaDB, PostgreSQL and MSSQL.
   keeps every row when updated, an import the earlier build was killed in the middle of is finished, and the
   Import page carries on after its page loads are killed.
 - `db-matrix.sh` passed on all ten for new installs, 47 checks each.
+- `legacy_tables_upgrade.sh` from `c37dada` passed on all ten: 17 tables, every row the same, and the 47 checks.
+- PHPUnit: 670 tests. phpBB 3.3.x passed whole on PHP 8.4. On phpBB 4.0 two PHP builds were needed, one without a
+  PostgreSQL driver and one with the SQLite fault below; every test passed on at least one of them.
+- `page_tour.py --odd-input` on both phpBB versions, with the import waiting, found the file size warning below.
 - Kailey's Knowledge Base cannot be installed on MSSQL as released, because its first migration inserts fixed ids.
   Those boards used a copy without the two sample ids.
 - PHP 8.5.4 stops on phpBB 4.0 with SQLite ("database is locked", fixed in PHP 8.5.6), so those boards ran on
