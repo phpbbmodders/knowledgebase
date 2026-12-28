@@ -54,8 +54,15 @@
 			</fieldset>
 			{% endif %}
 
+			{% if NEXT_STEP %}
+				<p class="kb-notice">{{ NEXT_STEP }}</p>
+			{% endif %}
+			{% if (S_STATUS_NEW or S_STATUS_REVIEWED) and S_IS_MODERATOR %}
+				<p class="kb-notice" id="kb-disapprove-warning">{{ lang('KB_DISAPPROVE_WARNING') }}</p>
+			{% endif %}
+
 			<fieldset class="submit-buttons" style="border: none;">
-				{% if S_STATUS_NEW and S_IS_MODERATOR %}
+				{% if S_STATUS_NEW and S_IS_MODERATOR and S_TEAM_OPTIONS %}
 					<label>{{ lang('KB_ASSIGN_TO') }}{{ lang('COLON') }}
 						<select name="team_id">{{ S_TEAM_OPTIONS }}</select>
 					</label>
@@ -66,12 +73,12 @@
 					<button class="button1" type="submit" name="action" value="review">{{ lang('KB_MARK_REVIEWED') }}</button>&nbsp;&nbsp;
 				{% endif %}
 
-				{% if S_STATUS_REVIEWED and S_IS_MODERATOR %}
+				{% if S_CAN_APPROVE %}
 					<button class="button1" type="submit" name="action" value="approve">{{ lang('APPROVE') }}</button>&nbsp;&nbsp;
 				{% endif %}
 
 				{% if (S_STATUS_NEW or S_STATUS_REVIEWED) and S_IS_MODERATOR %}
-					<button class="button2" type="submit" name="action" value="deny">{{ lang('DISAPPROVE') }}</button>&nbsp;&nbsp;
+					<button class="button2" type="submit" name="action" value="deny" aria-describedby="kb-disapprove-warning">{{ lang('DISAPPROVE') }}</button>&nbsp;&nbsp;
 				{% endif %}
 
 				{% if S_STATUS_ACTIVE and S_IS_MODERATOR %}

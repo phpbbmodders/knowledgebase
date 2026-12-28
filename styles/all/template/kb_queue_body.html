@@ -22,6 +22,10 @@
 	{% endif %}
 </form>
 
+{% if S_NO_TEAM %}
+	<p class="kb-notice">{{ lang('KB_NO_TEAM') }}</p>
+{% endif %}
+
 <div class="forumbg forumbg-table kb-listing">
 <div class="inner">
 <table class="table1 kb-index-table">
@@ -41,7 +45,7 @@
 				{% if art_row.U_TOPIC %}
 					<a class="button2" href="{{ art_row.U_TOPIC }}">{{ lang('VIEW_TOPIC') }}</a>&nbsp;
 				{% endif %}
-				{% if art_row.S_STATUS_NEW and not art_row.S_IS_ASSIGNED %}
+				{% if art_row.S_STATUS_NEW and not art_row.S_IS_ASSIGNED and art_row.TEAM_OPTIONS %}
 					<form method="post" action="{{ art_row.S_ACTION }}" style="display: inline;">
 						{{ S_FORM_TOKEN }}
 						<input type="hidden" name="redirect_queue" value="1">
@@ -50,11 +54,10 @@
 						<button class="button2" type="submit">{{ lang('KB_ASSIGN') }}</button>
 					</form>&nbsp;
 				{% endif %}
-				{% if art_row.S_STATUS_NEW %}
-					<a class="button2" href="{{ art_row.S_ACTION }}">{{ lang('DISAPPROVE') }}</a>
-				{% endif %}
-				{% if art_row.S_STATUS_REVIEWED %}
+				{% if art_row.S_CAN_APPROVE %}
 					<a class="button2" href="{{ art_row.S_ACTION }}">{{ lang('APPROVE') }}</a>&nbsp;
+				{% endif %}
+				{% if art_row.S_STATUS_NEW or art_row.S_STATUS_REVIEWED %}
 					<a class="button2" href="{{ art_row.S_ACTION }}">{{ lang('DISAPPROVE') }}</a>
 				{% endif %}
 				{% if art_row.S_HAS_REVISION %}
@@ -77,6 +80,9 @@
 						</select>&nbsp;
 						<button class="button2" type="submit">{{ lang('GO') }}</button>
 					</form>
+				{% endif %}
+				{% if art_row.NEXT_STEP %}
+					<br><small>{{ art_row.NEXT_STEP }}</small>
 				{% endif %}
 			</td>
 		</tr>
