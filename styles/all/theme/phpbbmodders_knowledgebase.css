@@ -96,6 +96,7 @@ dd.action {
 .kb_codebox code {
 	display: block;
 	max-width: 100%;
+	box-sizing: border-box;
 	overflow-x: auto;
 }
 
