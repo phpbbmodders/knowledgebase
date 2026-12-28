@@ -6,8 +6,15 @@ dd.action {
 	width: 140px;
 }
 
+/* phpBB 4.0 sets its own text size in a variable; 1.3em is prosilver's size in 3.3. */
 .content {
-	font-size: 1.3em;
+	font-size: var(--ps-font-normal, 1.3em);
+}
+
+/* Paragraphs in Markdown articles, the same size as lists and plain text. */
+.content p {
+	font-size: 1em;
+	line-height: inherit;
 }
 
 .content hr {
@@ -472,6 +479,12 @@ table.kb-index-table select {
 		float: right;
 		max-width: none;
 		margin: 5px 0;
+	}
+
+	/* phpBB 4.0 hides these on phones and offers a menu, which only its own topic page has. */
+	.kb-meta ~ .postbody .post-buttons > li > a,
+	table.kb-index-table .post-buttons > li > a {
+		display: inline-flex;
 	}
 
 	table.kb-index-table .kb-index-author,

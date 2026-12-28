@@ -14,7 +14,6 @@ namespace phpbbmodders\knowledgebase\controller;
 
 use phpbb\exception\http_exception;
 use phpbbmodders\knowledgebase\inc\functions_kb;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
 class change_author
@@ -35,7 +34,7 @@ class change_author
 	}
 
 	/** Render the form, or validate a POST and return to the article. */
-	public function main(): Response
+	public function main(): \Symfony\Component\HttpFoundation\Response
 	{
 		if ((int) $this->user->data['user_id'] === ANONYMOUS ||
 			(!$this->auth->acl_get('u_kb_view') && !$this->auth->acl_get('a_manage_kb')))

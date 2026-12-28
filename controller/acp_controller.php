@@ -289,7 +289,7 @@ class acp_controller
 
 		$this->template->assign_vars([
 			'S_NOT_WRITABLE'           => !$dirIsWritable,
-			'S_EXT_GROUP_SIZE_OPTIONS' => size_select_options($identifier),
+			'S_EXT_GROUP_SIZE_OPTIONS' => $this->get_size_unit_options($identifier),
 			'MAX_ATTACHMENTS'          => $this->config['kb_max_attachments'],
 			'EXTGROUP_FILESIZE'        => $max_filesize,
 			'ADVANCED_FORM'            => $announce_forum_id ? '' : 'none',
@@ -345,6 +345,40 @@ class acp_controller
 		return $options;
 	}
 
+	/** Get the unit choices for the maximum file size
+	 *
+	 * phpBB's own size_select_options() returns HTML in 3.3 and an array in 4.0.
+	 *
+	 * @param string $selected The unit to select: b, kb or mb
+	 * @return string HTML options
+	 * @access protected
+	 */
+	protected function get_size_unit_options(string $selected): string
+	{
+		$options = '';
+		foreach (['b' => 'BYTES', 'kb' => 'KIB', 'mb' => 'MIB'] as $value => $label)
+		{
+			$options .= '<option value="' . $value . '"' . ($selected === $value ? ' selected="selected"' : '') . '>' . $this->language->lang($label) . '</option>';
+		}
+
+		return $options;
+	}
+
+	/** Get the submitted maximum file size in bytes
+	 *
+	 * The form shows a size such as 1.5 MiB, so the number can have decimals.
+	 *
+	 * @return int
+	 * @access protected
+	 */
+	protected function get_submitted_max_filesize(): int
+	{
+		$unit_bytes = ['b' => 1, 'kb' => 1024, 'mb' => 1048576];
+		$unit = $this->request->variable('size_select', 'b');
+
+		return max(0, (int) round($this->request->variable('max_filesize', 0.0) * ($unit_bytes[$unit] ?? 1)));
+	}
+
 	/** Set the options a user can configure
 	 *
 	 * @return void
@@ -368,9 +402,7 @@ class acp_controller
 		}
 
 		// Max file size
-		$max_filesize = (int) $this->request->variable('max_filesize', 0);
-		$size_select = $this->request->variable('size_select', 'b');
-		$max_filesize = ($size_select == 'kb') ? round($max_filesize * 1024) : (($size_select == 'mb') ? round($max_filesize * 1048576) : $max_filesize);
+		$max_filesize = $this->get_submitted_max_filesize();
 
 		// Save config value
 		$this->config->set('kb_font_icon', $kb_font_icon);
@@ -2673,12 +2705,7 @@ class acp_controller
 									AND category_id = ' . $cat_id;
 							$result1 = $this->db->sql_query($sql1);
 							$auth = $this->db->sql_fetchrow($result1);
-
-							if (!isset($auth['auth_setting']))
-							{
-								$auth['auth_setting'] = '';
-							}
-							$_options[$name] = $auth['auth_setting'];
+							$_options[$name] = $auth['auth_setting'] ?? '';
 						}
 					}
 
