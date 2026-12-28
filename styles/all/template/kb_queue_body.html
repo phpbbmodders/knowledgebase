@@ -42,42 +42,44 @@
 			<td><a href="{{ art_row.U_ARTICLE }}">{{ art_row.ARTICLE_TITLE }}</a>{% if art_row.CATEGORY %}<br><small>{{ art_row.CATEGORY }}</small>{% endif %}<br><small class="kb-article-status">{% INCLUDE '@phpbbmodders_knowledgebase/kb_list_status.html' %}</small></td>
 			<td class="kb-index-author">{{ art_row.ARTICLE_AUTHOR }}<br>{{ art_row.ARTICLE_DATE }}</td>
 			<td class="kb-index-author">
-				{% if art_row.U_TOPIC %}
-					<a class="button2" href="{{ art_row.U_TOPIC }}">{{ lang('VIEW_TOPIC') }}</a>&nbsp;
-				{% endif %}
 				{% if art_row.S_STATUS_NEW and not art_row.S_IS_ASSIGNED and art_row.TEAM_OPTIONS %}
-					<form method="post" action="{{ art_row.S_ACTION }}" style="display: inline;">
+					<form class="kb-queue-actions" method="post" action="{{ art_row.S_ACTION }}">
 						{{ S_FORM_TOKEN }}
 						<input type="hidden" name="redirect_queue" value="1">
 						<input type="hidden" name="action" value="assign">
 						<select name="team_id" aria-label="{{ lang('KB_ASSIGN_TO') }}">{{ art_row.TEAM_OPTIONS }}</select>
 						<button class="button2" type="submit">{{ lang('KB_ASSIGN') }}</button>
-					</form>&nbsp;
-				{% endif %}
-				{% if art_row.S_CAN_APPROVE %}
-					<a class="button2" href="{{ art_row.S_ACTION }}">{{ lang('APPROVE') }}</a>&nbsp;
-				{% endif %}
-				{% if art_row.S_STATUS_NEW or art_row.S_STATUS_REVIEWED %}
-					<a class="button2" href="{{ art_row.S_ACTION }}">{{ lang('DISAPPROVE') }}</a>&nbsp;
-				{% endif %}
-				{% if art_row.S_HAS_REVISION %}
-					<a class="button2" href="{{ art_row.S_ACTION }}">{{ lang('KB_REVIEW_REVISION') }}</a>&nbsp;
-				{% endif %}
-				{% set queue_action = '' %}
-				{% if art_row.S_STATUS_NEW and art_row.S_CAN_REVIEW %}
-					{% set queue_action = {value: 'review', label: 'KB_MARK_REVIEWED'} %}
-				{% elseif art_row.S_STATUS_ACTIVE %}
-					{% set queue_action = {value: 'deactivate', label: 'KB_DEACTIVATE'} %}
-				{% elseif art_row.S_STATUS_INACTIVE %}
-					{% set queue_action = {value: 'reactivate', label: 'KB_REACTIVATE'} %}
-				{% endif %}
-				{% if queue_action %}
-					<form method="post" action="{{ art_row.S_ACTION }}" style="display: inline;">
-						{{ S_FORM_TOKEN }}
-						<input type="hidden" name="redirect_queue" value="1">
-						<button class="button2" type="submit" name="action" value="{{ queue_action.value }}">{{ lang(queue_action.label) }}</button>
 					</form>
 				{% endif %}
+				<div class="kb-queue-actions">
+					{% if art_row.U_TOPIC %}
+						<a class="button2" href="{{ art_row.U_TOPIC }}">{{ lang('VIEW_TOPIC') }}</a>
+					{% endif %}
+					{% if art_row.S_CAN_APPROVE %}
+						<a class="button2" href="{{ art_row.S_ACTION }}">{{ lang('APPROVE') }}</a>
+					{% endif %}
+					{% if art_row.S_STATUS_NEW or art_row.S_STATUS_REVIEWED %}
+						<a class="button2" href="{{ art_row.S_ACTION }}">{{ lang('DISAPPROVE') }}</a>
+					{% endif %}
+					{% if art_row.S_HAS_REVISION %}
+						<a class="button2" href="{{ art_row.S_ACTION }}">{{ lang('KB_REVIEW_REVISION') }}</a>
+					{% endif %}
+					{% set queue_action = '' %}
+					{% if art_row.S_STATUS_NEW and art_row.S_CAN_REVIEW %}
+						{% set queue_action = {value: 'review', label: 'KB_MARK_REVIEWED'} %}
+					{% elseif art_row.S_STATUS_ACTIVE %}
+						{% set queue_action = {value: 'deactivate', label: 'KB_DEACTIVATE'} %}
+					{% elseif art_row.S_STATUS_INACTIVE %}
+						{% set queue_action = {value: 'reactivate', label: 'KB_REACTIVATE'} %}
+					{% endif %}
+					{% if queue_action %}
+						<form method="post" action="{{ art_row.S_ACTION }}">
+							{{ S_FORM_TOKEN }}
+							<input type="hidden" name="redirect_queue" value="1">
+							<button class="button2" type="submit" name="action" value="{{ queue_action.value }}">{{ lang(queue_action.label) }}</button>
+						</form>
+					{% endif %}
+				</div>
 				{% if art_row.NEXT_STEP %}
 					<div class="kb-next-step"><small>{{ art_row.NEXT_STEP }}</small></div>
 				{% endif %}

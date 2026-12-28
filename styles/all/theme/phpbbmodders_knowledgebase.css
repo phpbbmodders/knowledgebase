@@ -229,9 +229,13 @@ dd.action {
 	margin: 2px 0 8px;
 }
 
-/* The queue: room between buttons that wrap, and the same gap above every hint. */
-.kb-index-table .button2 {
-	margin-bottom: 4px;
+/* The queue: the same room between all menus and buttons, and above every hint. */
+.kb-queue-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	margin-bottom: 8px;
 }
 
 .kb-next-step {
