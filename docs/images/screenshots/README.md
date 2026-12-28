@@ -13,8 +13,9 @@ browsing on for the category-tree capture and restores its previous setting.
 The current fixture is the seed-forum board at `http://localhost:8102`.
 
 The two ACP pages are taken in full, so a setting further down the page is not cut off.
-The flat index, the article, Manage Your Articles, the approval queue, the approve page, the search
-results and the ACP configuration page (12/27/2026) and the two introduction shots (11/12/2026) come from
+The flat index, the article, Manage Your Articles, the approve page, the search results and the ACP
+configuration page (12/27/2026), the two pictures of the approval queue (12/28/2026) and the two introduction
+shots (11/12/2026) come from
 `phpbb-release-tools/phpbb-test-board/screenshots.py` instead, on a board built by its
 `setup-board.sh` with seed-forum's standard fixtures, which is why they are narrower than the rest.
 
@@ -56,9 +57,13 @@ The form for a new article.
 
 ## The approval queue
 
-The Administration tab: new articles and revisions waiting for review, with the actions available to a moderator and, under a new article, the next step before it can be approved.
+The Administration tab: new articles and revisions waiting for review, with a button for each action available to a moderator and, under a new article, the next step before it can be approved.
 
 <a href="05-approval-queue.png"><img src="05-approval-queue.png" width="960" height="675" alt="The approval queue"></a>
+
+With **Display options** set to **View all articles and redirects**, live articles can be deactivated and inactive ones reactivated.
+
+<a href="24-queue-all-articles.png"><img src="24-queue-all-articles.png" width="960" height="641" alt="The list of all articles, with Deactivate and Reactivate buttons"></a>
 
 ## Approving an article
 
