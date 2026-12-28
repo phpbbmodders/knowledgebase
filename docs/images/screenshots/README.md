@@ -132,3 +132,13 @@ With **Show an introduction** ticked in the ACP configuration, a short text sits
 The **Configuration** block of the ACP configuration page with **Show an introduction** ticked: the introduction text, which starts as the default text, and whether it is written in Markdown.
 
 <a href="18-acp-introduction.png"><img src="18-acp-introduction.png" width="960" height="807" alt="The introduction settings in the ACP configuration"></a>
+
+## Importing from Kailey's Knowledge Base
+
+**Extensions > Knowledge Base > Import**, which is only there when the board has data from Kailey's Knowledge Base: what is waiting, the import part way, and the page when it is finished. Taken with `screenshots.py` on a phpBB 3.3.20 board with MySQL and seed-forum's fixtures for that extension.
+
+<a href="21-acp-import-waiting.png"><img src="21-acp-import-waiting.png" width="960" height="395" alt="The Import page with the number of categories and articles waiting"></a>
+
+<a href="22-acp-import-progress.png"><img src="22-acp-import-progress.png" width="960" height="395" alt="The Import page part way through an import, with a progress bar"></a>
+
+<a href="23-acp-import-finished.png"><img src="23-acp-import-finished.png" width="960" height="395" alt="The Import page after the import, with the next steps"></a>
