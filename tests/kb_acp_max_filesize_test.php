@@ -69,6 +69,7 @@ class kb_acp_max_filesize_test extends \PHPUnit\Framework\TestCase
 			'negative'      => [['max_filesize' => '-5', 'size_select' => 'kb'], 0],
 			'unknown unit'  => [['max_filesize' => '7', 'size_select' => 'gb'], 7],
 			'not a number'  => [['max_filesize' => 'abc', 'size_select' => 'kb'], 0],
+			'far too large' => [['max_filesize' => '99999999999999999999', 'size_select' => 'mb'], 2 ** 53],
 			'nothing sent'  => [[], 0],
 		];
 	}

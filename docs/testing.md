@@ -1870,3 +1870,34 @@ PostgreSQL and MSSQL), run from the ZIP. PHPUnit has 648 tests, with no failures
 skipped without a database server. On each phpBB version 999 bad addresses caused no error and changed nothing.
 Updating from the published build, disabling, purging and enabling again were tested on SQLite, on both
 versions, before the last four fixes; those changed no migration.
+
+## Importing from Kailey's Knowledge Base on an ACP page - 12/28/2026
+
+Enabling no longer imports anything; the administrator does it under **Extensions > Knowledge Base > Import**.
+See [Moving from Kailey's Knowledge Base](upgrading-from-kinerity.md). All board runs below covered phpBB 3.3.20
+and 4.0.0-a3-dev, each with SQLite, MySQL, MariaDB, PostgreSQL and MSSQL.
+
+- `tests/board/kinerity_import_upgrade.sh` moves a board, imports on the page (`run_kinerity_import.py`), compares
+  every row, removes Kailey's Knowledge Base with its own Delete data, purges, and imports a second time from the
+  kept copies. It passed on all ten boards with 300 articles and the 47 feature checks, and again with 8,000 to
+  16,000 articles and `--no-feature-check`. Where the large import needed more than one page load, coming back to
+  it, two tabs at once and the locked categories were checked too.
+- `tests/board/kinerity_import_cut_off.py` passed on all ten: a board imported by the earlier build (`2c95c24`)
+  keeps every row when updated, an import the earlier build was killed in the middle of is finished, and the
+  Import page carries on after its page loads are killed.
+- `db-matrix.sh` passed on all ten for new installs, 47 checks each.
+- `legacy_tables_upgrade.sh` from `c37dada` passed on all ten: 17 tables, every row the same, and the 47 checks.
+- PHPUnit: 670 tests. phpBB 3.3.x passed whole on PHP 8.4. On phpBB 4.0 two PHP builds were needed, one without a
+  PostgreSQL driver and one with the SQLite fault below; every test passed on at least one of them.
+- `page_tour.py --odd-input` on both phpBB versions, with the import waiting, found the file size warning below.
+- Kailey's Knowledge Base cannot be installed on MSSQL as released, because its first migration inserts fixed ids.
+  Those boards used a copy without the two sample ids.
+- PHP 8.5.4 stops on phpBB 4.0 with SQLite ("database is locked", fixed in PHP 8.5.6), so those boards ran on
+  PHP 8.4.
+- The large imports and the cut-off runs were on boards under `~/.cache`, where phpBB hides PHP warnings. The
+  scripts no longer use that folder, and the runs with 300 articles were repeated outside it.
+
+Found and fixed on the way: on phpBB 4.0 the page could not make its working tables, because only phpBB's
+migrator tells its database tools the table prefix; an import cut off between categories placed child
+categories outside their parents when it carried on; and a maximum file size too large for an integer gave a
+warning on PHP 8.5.

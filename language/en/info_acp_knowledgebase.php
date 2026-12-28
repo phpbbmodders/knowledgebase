@@ -37,6 +37,7 @@ $lang = array_merge($lang, [
 	'ACP_LIBRARY_FIELDS'                  => 'Custom Fields',
 	'ACP_LIBRARY_PERMISSIONS'             => 'Permissions',
 	'ACP_LIBRARY_SEARCH'                  => 'Search',
+	'ACP_LIBRARY_IMPORT'                  => 'Import',
 	'ACP_LIBRARY_ATTACHMENTS'             => 'Attachment files',
 	'ACP_LIBRARY_MANAGE_EXTENSIONS'       => 'Manage Extensions',
 	'ACP_LIBRARY_ATTACHMENTS_ORPHAN'      => 'Orphaned attachment files',

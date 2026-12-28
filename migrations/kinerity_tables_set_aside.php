@@ -13,10 +13,11 @@ namespace phpbbmodders\knowledgebase\migrations;
 use phpbbmodders\knowledgebase\inc\kinerity_import;
 
 /**
- * Copies the kinerity/knowledgebase extension's tables to kb_kinerity_*
- * working tables, which version_2_0_32 converts into this extension's
- * tables. kinerity's own tables are left as they are. On any other board it
- * changes nothing.
+ * On a board with the kinerity/knowledgebase extension's data, offers to
+ * import it: the admin starts that on the ACP's Import page. kinerity's
+ * tables are left as they are. On any other board it changes nothing.
+ * Earlier builds copied the tables to the kb_kinerity_* working tables here,
+ * hence the name; starting the import does that now.
  */
 class kinerity_tables_set_aside extends \phpbb\db\migration\migration
 {
@@ -28,7 +29,7 @@ class kinerity_tables_set_aside extends \phpbb\db\migration\migration
 	public function update_data()
 	{
 		return [
-			['custom', [[$this, 'set_aside']]],
+			['custom', [[$this, 'offer_import']]],
 		];
 	}
 
@@ -36,8 +37,18 @@ class kinerity_tables_set_aside extends \phpbb\db\migration\migration
 	 * The working tables are kept when this extension is purged: kinerity may
 	 * already have been removed, and then they hold the only copy of its data.
 	 */
-	public function set_aside()
+	public function revert_data()
 	{
-		(new kinerity_import($this->db, $this->db_tools, $this->table_prefix, (string) ($this->config['default_lang'] ?? 'en')))->set_aside();
+		return [
+			['config.remove', [kinerity_import::STATE_CONFIG]],
+		];
+	}
+
+	public function offer_import()
+	{
+		if ((new kinerity_import($this->db, $this->db_tools, $this->table_prefix))->has_data())
+		{
+			$this->config->set(kinerity_import::STATE_CONFIG, kinerity_import::STATE_WAITING);
+		}
 	}
 }

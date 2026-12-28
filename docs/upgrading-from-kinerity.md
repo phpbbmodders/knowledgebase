@@ -3,14 +3,15 @@
 This extension can import a board's knowledge base from the
 `kinerity/knowledgebase` extension (also published as Crizz0's
 `knowledgebase` fork; version 1.2.1 is the one tested, and 1.0.x and 1.1.x
-boards are handled too). Your categories, articles and permissions come
-across when you enable this extension. Nothing has to be converted by hand.
+boards are handled too). You start the import yourself, on a page in the
+Administration Control Panel, and it brings your categories, articles and
+permissions across. Nothing has to be converted by hand.
 
 This extension only reads the data of Kailey's Knowledge Base; it never changes
-or removes its tables. When this extension is enabled, it copies those tables
+or removes its tables. When you start the import, it copies those tables
 to working tables, `kb_kinerity_articles`, `kb_kinerity_categories` and
 `kb_kinerity_article_category`, and imports from those into its own tables
-(`pmkb_*`). Kailey's Knowledge Base stays installed until you remove it yourself (step 7).
+(`pmkb_*`). Kailey's Knowledge Base stays installed until you remove it yourself (step 8).
 
 ## Steps
 
@@ -20,36 +21,38 @@ to working tables, `kb_kinerity_articles`, `kb_kinerity_categories` and
    removes its tables, and with them everything there is to import. This
    extension refuses to enable while Kailey's Knowledge Base is still enabled and says so.
 3. Copy this extension to `ext/phpbbmodders/knowledgebase`.
-4. **Enable** it. The import runs while it is being enabled.
-   - On a large knowledge base, use the command line. It has no page time
-     limit and shows each step as it runs:
+4. **Enable** it. Its knowledge base is empty at first, and nothing has been
+   imported or copied yet.
+5. Go to **Extensions → Knowledge Base → Import**. The page is there because the
+   board has data from Kailey's Knowledge Base, and says how many categories and
+   articles it found. Choose **Import now** and keep the page open: it works for
+   a few seconds at a time and reloads itself until everything is imported.
+   - You can leave at any time. The page then says **Continue the import**, and
+     carries on where it stopped. Nothing is imported twice.
+   - Until the import is finished, categories cannot be added, changed, moved
+     or deleted, because the imported ones are placed by their position.
+   - If Kailey's Knowledge Base has been enabled again, the import waits until it
+     is disabled.
+   - Members cannot see the new knowledge base until the import finishes and
+     Kailey's reading permission has been carried over, unless you have given
+     them *Can view Knowledge Base* yourself. Then they see articles arrive.
 
-     ```bash
-     php bin/phpbbcli.php extension:enable phpbbmodders/knowledgebase
-     ```
-
-   - In the Administration Control Panel, phpBB enables an extension in a
-     single page load, so a large import can run past the server's time limit
-     and end on a time-out or error page. Nothing is lost: the categories and
-     articles are imported in batches, and each finished batch is kept. Go to
-     **General → Purge the cache**, then enable the extension again; it carries
-     on where it stopped. Repeat until phpBB says the extension was enabled.
-     (Purging the cache matters: without it phpBB can stop with a "duplicate
-     key" error on its list of extensions.)
-
-   Either way, an import that stops part way carries on where it stopped the
-   next time the extension is enabled, and imports nothing twice.
-5. Go to **Extensions → Knowledge Base → Search** and create the search index,
-   so the imported articles can be found by the Knowledge Base search.
-6. Check your categories, articles and permissions under
+   If you do not want the data, choose **Dismiss**. That takes the page off the
+   menu for good and deletes nothing. **Stop for good** does the same for an
+   import that is part way: what was imported stays, the rest does not come.
+6. Go to **Extensions → Knowledge Base → Search** and create the search index,
+   so the imported articles can be found by the Knowledge Base search. If there
+   is an index already, delete it and create it again.
+7. Check your categories, articles and permissions under
    **Extensions → Knowledge Base**.
-7. Once you are happy with the result, go to **Customise → Manage extensions**
+8. Once you are happy with the result, go to **Customise → Manage extensions**
    and use **Delete data** on `Knowledge Base` (Kailey's). That removes
    its tables, permissions, ACP modules, settings and notifications,
    with its own tools. Then delete the `ext/kinerity/knowledgebase`
    folder. (Kailey's Knowledge Base needs its folder for Delete data, so keep it until then.)
    Don't enable Kailey's Knowledge Base again while this extension is enabled: both use the
    `/kb` pages.
+9. Choose **Hide this page** on the Import page to take it off the menu.
 
 ## What is imported
 
@@ -92,17 +95,19 @@ to working tables, `kb_kinerity_articles`, `kb_kinerity_categories` and
 - **The introduction text** Kailey's Knowledge Base showed above its index. This extension's
   own introduction (Extensions → Knowledge Base → Configuration) starts out
   with that text and is switched on after an import, so visitors still
-  see it. Edit it or switch it off there.
+  see it. Edit it or switch it off there. If you had already written your own,
+  the import leaves it as it is.
 
 ## What is left of Kailey's Knowledge Base
 
 Nothing of Kailey's Knowledge Base is removed by this extension: its tables, permissions
 (with their settings in roles, groups and users), ACP modules, settings,
 notification types and its entry in the extensions list all stay until you
-use **Delete data** on it (step 7).
+use **Delete data** on it (step 8).
 
-A board imported by an earlier build of this extension, which still removed
-its tables and registration itself, keeps working as it is.
+A board imported by an earlier build of this extension, which imported while it
+was being enabled, keeps working as it is and gets no Import page. If that
+import was cut off part way, enable the extension again to finish it.
 
 ## Not imported
 
@@ -121,7 +126,7 @@ its tables and registration itself, keeps working as it is.
 
 The `kb_kinerity_*` tables hold a copy of the data of Kailey's Knowledge Base as it was, plus the
 id each row was given here. Purging this extension leaves them in place, and
-enabling it again imports them again. Once you are happy with the result you
+after enabling it again the Import page offers them again. Once you are happy with the result you
 can drop them with your database tool, for example:
 
 ```sql
@@ -134,6 +139,6 @@ DROP TABLE phpbb_kb_kinerity_article_category;
 
 ## If something goes wrong
 
-Enabling stops and reports an error rather than carrying on, and the tables of
-Kailey's Knowledge Base are never changed, so its data is still there either way. To start
+The Import page reports an error rather than carrying on; open it again to
+continue. The tables of Kailey's Knowledge Base are never changed, so its data is still there either way. To start
 again, restore the database backup from step 1.

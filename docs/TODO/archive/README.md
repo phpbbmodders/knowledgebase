@@ -20,4 +20,6 @@ The [styling design and tab shape](archive1.md#styling-design-and-tab-shape-comp
 
 The [forum search integration](archive1.md#forum-search-integration-completed-10142026) is complete and was archived on 10/14/2026: the Knowledge Base block and the "Also search the Knowledge Base" option in the board's search, with an ACP switch and block size.
 
+The [import from Kailey's Knowledge Base in the ACP](archive1.md#import-from-kaileys-knowledge-base-in-the-acp-completed-12282026) is complete and was archived on 12/28/2026: enabling leaves the data alone, and the administrator imports it on a page that can be left and continued.
+
 The [September 26 AI validation](archive1.md#ai-extension-validation---2026-09-26) describes the pre-remediation snapshot. Its original findings are preserved, but the old Deny recommendation is not a current-tree verdict. Both of its deferred design suggestions were closed on 10/05/2026, as described above; archiving is not a fresh validation pass.

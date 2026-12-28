@@ -19,8 +19,8 @@ class version_1_0_0 extends \phpbb\db\migration\migration
 	public static function depends_on()
 	{
 		// legacy_tables_detect decides first whether this board's tables
-		// still have their old kb_* names; kinerity_tables_set_aside copies
-		// the kinerity/knowledgebase data for the import
+		// still have their old kb_* names; kinerity_tables_set_aside offers
+		// to import the kinerity/knowledgebase data
 		return [
 			'\phpbb\db\migration\data\v310\dev',
 			'\phpbbmodders\knowledgebase\migrations\legacy_tables_detect',
