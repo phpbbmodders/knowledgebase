@@ -134,6 +134,9 @@ class functions_kb
 	/** @var int[]|null */
 	protected array|null $moderatable_categories_cache = null;
 
+	/** @var array Memo for acl_kb_get(): user id => what load_acl_settings() returned */
+	protected array $acl_settings = [];
+
 	/** @var int[] Memo for get_postable_category_id(), keyed by permission */
 	protected array $postable_category_ids = [];
 
@@ -349,120 +352,82 @@ class functions_kb
 	}
 
 	/**
-	 * @param $category_id
-	 * @param $permission
+	 * Does the current user hold the permission in the category?
+	 *
+	 * @param int|string $category_id
+	 * @param string     $permission
 	 * @return bool
 	 */
 	public function acl_kb_get($category_id, $permission): bool
 	{
-		$sql = 'SELECT DISTINCT g.group_name, g.group_id, g.group_type
-			FROM ' . GROUPS_TABLE . ' g
-				LEFT JOIN ' . USER_GROUP_TABLE . ' ug ON (ug.group_id = g.group_id)
-			WHERE ug.user_id = ' . (int) $this->user->data['user_id'] . '
-				AND ug.user_pending = 0
-				AND NOT (ug.group_leader = 1 AND g.group_skip_auth = 1)
-			ORDER BY g.group_type DESC, g.group_id DESC';
-		$result = $this->db->sql_query($sql);
-
-		$groups = $user_groups = [];
-		while ($row = $this->db->sql_fetchrow($result))
-		{
-			$groups[$row['group_id']] = [
-				'auth_setting' => ACL_NO,
-			];
-			$user_groups[] = $row['group_id'];
-		}
-		$this->db->sql_freeresult($result);
-
-		$total = ACL_NO;
-
-		if (count($groups))
-		{
-			// Get group auth settings
-			$sql_ary[] = 'SELECT a.group_id, a.category_id, a.auth_setting, a.auth_option_id, ao.auth_option
-					FROM ' . $this->kb_groups_table . ' a, ' . $this->options_table . ' ao
-					WHERE a.auth_option_id = ao.auth_option_id AND ' . $this->db->sql_in_set('a.group_id', array_map('intval', $user_groups)) . '
-						AND a.category_id = ' . $category_id . '
-						AND ao.auth_option = \'' . $permission . '\'
-					ORDER BY a.category_id, ao.auth_option';
-
-			foreach ($sql_ary as $sql)
-			{
-				$result = $this->db->sql_query($sql);
-
-				while ($row = $this->db->sql_fetchrow($result))
-				{
-					$hold_ary[$row['group_id']][$row['category_id']][$row['auth_option']] = $row['auth_setting'];
-				}
-				$this->db->sql_freeresult($result);
-			}
-
-			if (!empty($hold_ary))
-			{
-				foreach ($hold_ary as $group_id => $category_ary)
-				{
-					$groups[$group_id]['auth_setting'] = $category_ary[$category_id][$permission];
-				}
-				unset($hold_ary);
-			}
-
-			foreach ($groups as $row)
-			{
-				switch ($row['auth_setting'])
-				{
-					case ACL_NO:
-					break;
-
-					case ACL_YES:
-						$total = ($total == ACL_NO) ? ACL_YES : $total;
-					break;
-
-					case ACL_NEVER:
-						$total = ACL_NEVER;
-					break;
-				}
-			}
-		}
-
-		// Grab user settings - non-role specific...
-		$sql = 'SELECT a.user_id, a.category_id, a.auth_setting, a.auth_option_id, ao.auth_option
-			FROM ' . $this->kb_users_table . ' a, ' . $this->options_table . ' ao
-			WHERE a.auth_option_id = ao.auth_option_id
-				AND a.user_id = ' . (int) $this->user->data['user_id'] . ' AND a.category_id = ' . (int) $category_id . ' AND ao.auth_option = \'' . $permission . '\'';
-
-		$result = $this->db->sql_query($sql);
-		$user_row = $this->db->sql_fetchrow($result);
-		$this->db->sql_freeresult($result);
-
-		// Same ACL_NO/ACL_YES/ACL_NEVER precedence the permission trace
-		// in acp_controller.php displays - a user setting is looked up
-		// the same way there (defaulting to ACL_NO when no override row
-		// exists, never trusting sql_fetchfield()'s false return, which
-		// loosely equals ACL_NEVER (0) and would otherwise misroute an
-		// absent override into the Never case below).
-		$auth_setting = $user_row ? (int) $user_row['auth_setting'] : ACL_NO;
-
-		switch ($auth_setting)
-		{
-			case ACL_NO:
-				$total = ($total == ACL_NO) ? ACL_NEVER : $total;
-			break;
-
-			case ACL_YES:
-				$total = ($total == ACL_NO) ? ACL_YES : $total;
-			break;
-
-			case ACL_NEVER:
-				$total = ACL_NEVER;
-			break;
-		}
-
-		// Take founder or admin status into account, overwriting the default values
+		// Founders and Knowledge Base administrators hold every permission
 		if ($this->user->data['user_type'] == USER_FOUNDER || $this->auth->acl_get('a_manage_kb'))
 		{
-			$total = ACL_YES;
+			return true;
 		}
-		return $total && $total > 0;
+
+		$user_id = (int) $this->user->data['user_id'];
+		$this->acl_settings[$user_id] ??= $this->load_acl_settings($user_id);
+
+		return ($this->acl_settings[$user_id][(int) $category_id][$permission] ?? ACL_NO) === ACL_YES;
+	}
+
+	/**
+	 * A user's permission settings in every category, from their groups and
+	 * their own user settings: Never wins over Yes, and Yes wins over No.
+	 *
+	 * @param int $user_id
+	 * @return array category id => permission => ACL_YES, ACL_NO or ACL_NEVER; nothing where no setting is stored
+	 */
+	protected function load_acl_settings(int $user_id): array
+	{
+		$sql = 'SELECT g.group_id
+			FROM ' . GROUPS_TABLE . ' g, ' . USER_GROUP_TABLE . ' ug
+			WHERE ug.group_id = g.group_id
+				AND ug.user_id = ' . $user_id . '
+				AND ug.user_pending = 0
+				AND NOT (ug.group_leader = 1 AND g.group_skip_auth = 1)';
+		$result = $this->db->sql_query($sql);
+
+		$group_ids = [];
+		while ($row = $this->db->sql_fetchrow($result))
+		{
+			$group_ids[] = (int) $row['group_id'];
+		}
+		$this->db->sql_freeresult($result);
+
+		$queries = [];
+		if ($group_ids)
+		{
+			$queries[] = 'SELECT a.category_id, a.auth_setting, ao.auth_option
+				FROM ' . $this->kb_groups_table . ' a, ' . $this->options_table . ' ao
+				WHERE a.auth_option_id = ao.auth_option_id
+					AND ' . $this->db->sql_in_set('a.group_id', $group_ids);
+		}
+		$queries[] = 'SELECT a.category_id, a.auth_setting, ao.auth_option
+			FROM ' . $this->kb_users_table . ' a, ' . $this->options_table . ' ao
+			WHERE a.auth_option_id = ao.auth_option_id
+				AND a.user_id = ' . $user_id;
+
+		$settings = [];
+		foreach ($queries as $sql)
+		{
+			$result = $this->db->sql_query($sql);
+			while ($row = $this->db->sql_fetchrow($result))
+			{
+				$category_id = (int) $row['category_id'];
+				$setting = (int) $row['auth_setting'];
+				$current = $settings[$category_id][$row['auth_option']] ?? ACL_NO;
+
+				if ($current === ACL_NO || $setting === ACL_NEVER)
+				{
+					$settings[$category_id][$row['auth_option']] = $setting;
+				}
+			}
+			$this->db->sql_freeresult($result);
+		}
+
+		return $settings;
 	}
 
 	/**
@@ -498,9 +463,7 @@ class functions_kb
 	{
 		// Called from assign_nav_tabs_vars() (for the Administration tab's
 		// visibility) and again by whichever controller rendered the page,
-		// so memoize it for the life of this request - the underlying
-		// per-category acl_kb_get() calls are still one-per-category, but
-		// that set of queries now only runs once instead of twice.
+		// so memoize it for the life of this request.
 		if ($this->moderatable_categories_cache !== null)
 		{
 			return $this->moderatable_categories_cache;
