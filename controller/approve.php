@@ -138,8 +138,8 @@ class approve
 	 * "Administration" moderation queue: the articles across every
 	 * category the current user moderates, by default those that need
 	 * attention (new, reviewed, or with a pending revision) and
-	 * otherwise whatever the "Display options" select asks for, with an inline per-row action
-	 * select that submits to the existing approve_article() endpoint -
+	 * otherwise whatever the "Display options" select asks for, with inline per-row action
+	 * buttons that submit to the existing approve_article() endpoint -
 	 * this method only ever renders the listing, it never duplicates
 	 * the do_assign()/do_review()/etc. action handling above.
 	 *
@@ -279,7 +279,7 @@ class approve
 				'S_IS_ASSIGNED'          => (bool) $assigned_team_id,
 				// Whether the article can actually be reviewed right now
 				// (explicit assignment, or the category's default team) -
-				// controls the "Mark Reviewed" option. No separate
+				// controls the "Mark Reviewed" button. No separate
 				// moderator check needed: every row reaching this loop
 				// already passed the $moderatable/a_manage_kb scoping in
 				// this method's own SQL WHERE above, the same kb_m_approve
