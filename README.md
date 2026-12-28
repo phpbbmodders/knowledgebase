@@ -21,7 +21,7 @@ A knowledge base for phpBB: categorised articles in Markdown or BBCode, with rev
 
 <table>
 <tr>
-<td align="center"><a href="docs/images/screenshots/01-flat-index.png"><img src="docs/images/screenshots/01-flat-index.png" width="440" height="370" alt="The flat article index"></a><br>The flat article index (the default)</td>
+<td align="center"><a href="docs/images/screenshots/01-flat-index.png"><img src="docs/images/screenshots/01-flat-index.png" width="440" height="309" alt="The flat article index"></a><br>The flat article index (the default)</td>
 <td align="center"><a href="docs/images/screenshots/08-category-tree.png"><img src="docs/images/screenshots/08-category-tree.png" width="440" height="330" alt="The category tree"></a><br>Hierarchical category browsing</td>
 </tr>
 <tr>

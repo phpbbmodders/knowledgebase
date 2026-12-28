@@ -3,8 +3,7 @@
 Captured with Playwright from the real Knowledge Base checkout mounted by
 seed-forum on a disposable phpBB 3.3.19 board (prosilver, SQLite). The shared
 `seed-kb-fixtures.php` supplies the articles, drafts, revisions, teams and
-scoped author-transfer moderator. Member pages use `kb_author1`; the other
-pages use the fixture administrator.
+scoped author-transfer moderator. The pages use the fixture administrator.
 
 The reusable capture script is `tests/browser/kb_screenshots.js`, run through
 the Playwright skill runner with explicit `KB_TEST_URL`, `KB_TEST_BOARD_ROOT`,
@@ -14,8 +13,8 @@ browsing on for the category-tree capture and restores its previous setting.
 The current fixture is the seed-forum board at `http://localhost:8102`.
 
 The two ACP pages are taken in full, so a setting further down the page is not cut off.
-The ACP configuration page, the approval queue, the approve page (12/27/2026) and the two
-introduction shots (11/12/2026) come from
+The flat index, the article, Manage Your Articles, the approval queue, the approve page, the search
+results and the ACP configuration page (12/27/2026) and the two introduction shots (11/12/2026) come from
 `phpbb-release-tools/phpbb-test-board/screenshots.py` instead, on a board built by its
 `setup-board.sh` with seed-forum's standard fixtures, which is why they are narrower than the rest.
 
@@ -23,7 +22,7 @@ introduction shots (11/12/2026) come from
 
 Every article in one list, with a dropdown to narrow it down by category.
 
-<a href="01-flat-index.png"><img src="01-flat-index.png" width="960" height="807" alt="The flat article index"></a>
+<a href="01-flat-index.png"><img src="01-flat-index.png" width="960" height="675" alt="The flat article index"></a>
 
 ## Hierarchical category browsing
 
@@ -33,15 +32,15 @@ The category tree with its subcategories, article counts and the last article of
 
 ## An article
 
-The article with its status, details, a copyable link and BBCode, and the tab that reads "Reading Article #1", with the private-draft indicator visible to the administrator.
+The article with its status, details, a copyable link and BBCode, and the tab that reads "Reading Article #1".
 
-<a href="02-article.png"><img src="02-article.png" width="960" height="673" alt="An article"></a>
+<a href="02-article.png"><img src="02-article.png" width="960" height="675" alt="An article"></a>
 
 ## Manage your articles
 
 A member's own articles and drafts.
 
-<a href="03-manage-your-articles.png"><img src="03-manage-your-articles.png" width="960" height="743" alt="Manage Your Articles"></a>
+<a href="03-manage-your-articles.png"><img src="03-manage-your-articles.png" width="960" height="675" alt="Manage Your Articles"></a>
 
 ## Recent changes
 
@@ -71,7 +70,7 @@ An article's own page in the queue: the reason sent to the author, the next step
 
 Results of a search on the Knowledge Base's own search page.
 
-<a href="06-search-results.png"><img src="06-search-results.png" width="960" height="2386" alt="Search results"></a>
+<a href="06-search-results.png"><img src="06-search-results.png" width="960" height="675" alt="Search results"></a>
 
 ## ACP configuration
 
