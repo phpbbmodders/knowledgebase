@@ -13,15 +13,15 @@ namespace phpbbmodders\knowledgebase\migrations;
 use phpbbmodders\knowledgebase\inc\kinerity_import;
 
 /**
- * Imports a board's kinerity/knowledgebase data, which migration
- * kinerity_tables_set_aside copied into kb_kinerity_* working tables:
+ * Finishes an import of kinerity/knowledgebase data that an earlier build
+ * started while it was being enabled, from the kb_kinerity_* working tables:
  * categories with their permissions, then articles, a batch per step. phpBB
  * runs the steps one after another (in the ACP, all in one page load), and
  * each finished batch is kept, so an import cut off by a time limit carries
  * on where it stopped when the extension is enabled again. Then article
  * counts and board-wide permissions. kinerity itself is left installed, for
- * the admin to remove with Delete data. On a board that never ran kinerity
- * it changes nothing. See docs/upgrading-from-kinerity.md.
+ * the admin to remove with Delete data. On any other board it changes
+ * nothing: the admin starts the import on the ACP's Import page. See docs/upgrading-from-kinerity.md.
  */
 class version_2_0_32 extends \phpbb\db\migration\migration
 {

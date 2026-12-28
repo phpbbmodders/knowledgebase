@@ -91,6 +91,13 @@ class manage_module
 			trigger_error($language->lang('FORM_INVALID') . adm_back_link($this->u_action . '&amp;parent_id=' . $parent_id), E_USER_WARNING);
 		}
 
+		// A running import places its categories by their positions, which
+		// any of these would change
+		if (($update || in_array($action, ['move_up', 'move_down'], true)) && $phpbb_container->get('phpbbmodders.knowledgebase.kinerity_import_run')->is_running())
+		{
+			trigger_error($language->lang('KB_IMPORT_CATEGORIES_LOCKED') . adm_back_link($this->u_action . '&amp;parent_id=' . $parent_id), E_USER_WARNING);
+		}
+
 		if ($update)
 		{
 			switch ($action)

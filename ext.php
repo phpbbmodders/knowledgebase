@@ -58,8 +58,8 @@ class ext extends \phpbb\extension\base
 		}
 
 		// kinerity/knowledgebase uses the same /kb pages. Once it is
-		// disabled, enabling this one imports its data (see migrations
-		// kinerity_tables_set_aside and version_2_0_32).
+		// disabled and this one enabled, its data can be imported on the
+		// ACP's Import page (see migration kinerity_tables_set_aside).
 		if ($this->container->get('ext.manager')->is_enabled(self::KINERITY_EXTENSION))
 		{
 			$language->add_lang('install_failed', 'phpbbmodders/knowledgebase');

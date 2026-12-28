@@ -359,6 +359,30 @@ services:
             - '@notification_manager'
             - '@phpbbmodders.knowledgebase.intro'
 
+    phpbbmodders.knowledgebase.controller.acp_import:
+        class: phpbbmodders\knowledgebase\controller\acp_import_controller
+        arguments:
+            - '@phpbbmodders.knowledgebase.kinerity_import_run'
+            - '@ext.manager'
+            - '@language'
+            - '@log'
+            - '@request'
+            - '@template'
+            - '@user'
+            - '%core.php_ext%'
+
+    phpbbmodders.knowledgebase.kinerity_import_run:
+        class: phpbbmodders\knowledgebase\inc\kinerity_import_run
+        arguments:
+            - '@dbal.conn'
+            - '@dbal.tools'
+            - '@config'
+            - '@config_text'
+            - '@cache.driver'
+            - '@auth'
+            - '%core.table_prefix%'
+            - '%core.cache_dir%'
+
     phpbbmodders.knowledgebase.controller.set_order:
         class: phpbbmodders\knowledgebase\controller\set_order
         arguments:

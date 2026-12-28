@@ -1,0 +1,68 @@
+{% INCLUDE 'overall_header.html' %}
+
+<h1>{{ lang('ACP_LIBRARY_IMPORT') }}</h1>
+
+{% if S_KINERITY_ENABLED and not S_KB_IMPORT_FINISHED %}
+	<div class="errorbox">
+		<h3>{{ lang('WARNING') }}</h3>
+		<p>{{ lang('KB_IMPORT_KINERITY_ENABLED') }}</p>
+	</div>
+{% endif %}
+
+{% if S_KB_IMPORT_FINISHED %}
+	<div class="successbox">
+		<h3>{{ lang('KB_IMPORT_FINISHED') }}</h3>
+		<p>{{ lang('KB_IMPORT_FINISHED_COUNTS', KB_IMPORT_CATEGORIES_DONE, KB_IMPORT_ARTICLES_DONE) }}</p>
+	</div>
+	<h2>{{ lang('KB_IMPORT_NEXT') }}</h2>
+	<ol>
+		<li>{{ lang('KB_IMPORT_NEXT_SEARCH', U_KB_IMPORT_SEARCH) }}</li>
+		<li>{{ lang('KB_IMPORT_NEXT_CHECK', U_KB_IMPORT_MANAGE) }}</li>
+		<li>{{ lang('KB_IMPORT_NEXT_REMOVE', U_KB_IMPORT_EXTENSIONS) }}</li>
+	</ol>
+{% elseif S_KB_IMPORT_RUNNING %}
+	<p>{{ S_KB_IMPORT_WORKING ? lang('KB_IMPORT_WORKING_EXPLAIN') : lang('KB_IMPORT_PAUSED_EXPLAIN') }}</p>
+{% elseif S_KB_IMPORT_NO_DATA %}
+	<p>{{ lang('KB_IMPORT_NO_DATA') }}</p>
+{% else %}
+	<p>{{ lang('KB_IMPORT_EXPLAIN') }}</p>
+{% endif %}
+
+<form id="acp_kb_import" method="post" action="{{ U_ACTION }}">
+	{% if not S_KB_IMPORT_FINISHED and not S_KB_IMPORT_NO_DATA %}
+		<fieldset>
+			<legend>{{ S_KB_IMPORT_RUNNING ? lang('KB_IMPORT_PROGRESS') : lang('KB_IMPORT_FOUND') }}</legend>
+			{% if S_KB_IMPORT_RUNNING %}
+				<dl>
+					<dt><label for="kb_import_progress">{{ lang('KB_IMPORT_PROGRESS') }}{{ lang('COLON') }}</label></dt>
+					<dd><progress id="kb_import_progress" max="100" value="{{ KB_IMPORT_PERCENT }}">{{ KB_IMPORT_PERCENT }}%</progress> {{ KB_IMPORT_PERCENT }}%</dd>
+				</dl>
+			{% endif %}
+			<dl>
+				<dt><strong>{{ lang('KB_IMPORT_CATEGORIES') }}{{ lang('COLON') }}</strong></dt>
+				<dd>{% if S_KB_IMPORT_RUNNING %}{{ lang('KB_IMPORT_DONE_OF', KB_IMPORT_CATEGORIES_DONE, KB_IMPORT_CATEGORIES) }}{% else %}{{ KB_IMPORT_CATEGORIES }}{% endif %}</dd>
+			</dl>
+			<dl>
+				<dt><strong>{{ lang('KB_IMPORT_ARTICLES') }}{{ lang('COLON') }}</strong></dt>
+				<dd>{% if S_KB_IMPORT_RUNNING %}{{ lang('KB_IMPORT_DONE_OF', KB_IMPORT_ARTICLES_DONE, KB_IMPORT_ARTICLES) }}{% else %}{{ KB_IMPORT_ARTICLES }}{% endif %}</dd>
+			</dl>
+		</fieldset>
+	{% endif %}
+
+	{% if not S_KB_IMPORT_WORKING %}
+		<fieldset class="submit-buttons">
+			<legend>{{ lang('ACP_LIBRARY_IMPORT') }}</legend>
+			{% if S_KB_IMPORT_FINISHED or S_KB_IMPORT_NO_DATA %}
+				<input class="button1" type="submit" name="hide" value="{{ lang('KB_IMPORT_HIDE') }}">
+			{% elseif S_KB_IMPORT_RUNNING %}
+				<input class="button1" type="submit" name="continue" value="{{ lang('KB_IMPORT_CONTINUE') }}"{% if S_KINERITY_ENABLED %} disabled{% endif %}>&nbsp;
+				<input class="button2" type="submit" name="hide" value="{{ lang('KB_IMPORT_STOP') }}">
+			{% else %}
+				<input class="button1" type="submit" name="start" value="{{ lang('KB_IMPORT_START') }}"{% if S_KINERITY_ENABLED %} disabled{% endif %}>&nbsp;
+				<input class="button2" type="submit" name="hide" value="{{ lang('KB_IMPORT_DISMISS') }}">
+			{% endif %}
+			{{ S_FORM_TOKEN }}
+		</fieldset>
+	{% endif %}
+</form>
+{% INCLUDE 'overall_footer.html' %}

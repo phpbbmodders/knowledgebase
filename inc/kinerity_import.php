@@ -11,26 +11,45 @@
 namespace phpbbmodders\knowledgebase\inc;
 
 use phpbb\db\driver\driver_interface;
-use phpbb\db\migration\exception as migration_exception;
 use phpbb\db\tools\tools_interface;
+use phpbb\exception\runtime_exception;
 
 /**
  * Imports a board's data from the kinerity/knowledgebase extension into this one.
  *
- * kinerity's tables are only read, never changed or dropped: set_aside(), run
- * by migration kinerity_tables_set_aside, copies them to working tables
- * (kb_kinerity_*). Once this extension's tables exist, the categories and
- * articles are converted from those copies in small batches
- * (import_categories(), import_articles()), and finish() fixes the counters
- * and carries over the board-wide permissions. kinerity itself, with its
- * tables, permissions and modules, is removed afterwards by the admin, with
- * Delete data under Manage extensions.
+ * The admin starts the import on the ACP's Import page (kinerity_import_run).
+ * kinerity's tables are only read, never changed or dropped: set_aside()
+ * copies them to working tables (kb_kinerity_*). The categories and articles
+ * are converted from those copies in small batches (import_categories(),
+ * import_articles()), and finish() fixes the counters and carries over the
+ * board-wide permissions. kinerity itself, with its tables, permissions and
+ * modules, is removed afterwards by the admin, with Delete data under Manage
+ * extensions.
  *
  * Each copied row records the id it was given in this extension (kb_new_id),
  * so an import that stops part way carries on where it stopped.
  */
 class kinerity_import
 {
+	/**
+	 * Setting that says where the import stands: one of the STATE_* values,
+	 * or not set on a board with nothing to import. The ACP shows the Import
+	 * page while it is not 0 (see version_2_0_35).
+	 */
+	public const STATE_CONFIG = 'kb_kinerity_import';
+
+	/** Nothing to import, or the admin hid the page. */
+	public const STATE_NONE = 0;
+
+	/** kinerity's data was found; the admin has not started the import. */
+	public const STATE_WAITING = 1;
+
+	/** Started: the working tables are complete and are being converted. */
+	public const STATE_RUNNING = 2;
+
+	/** Everything is converted; the page says what is left to do. */
+	public const STATE_FINISHED = 3;
+
 	/** Categories converted per call of import_categories(). */
 	public const CATEGORY_BATCH = 200;
 
@@ -183,11 +202,63 @@ class kinerity_import
 	}
 
 	/**
+	 * Whether there is anything to import: kinerity's own tables, or working
+	 * copies kept from an earlier import that was purged.
+	 *
+	 * @return bool
+	 */
+	public function has_data(): bool
+	{
+		return $this->original_table_present('articles') || $this->original_table_present('categories') || $this->has_backup();
+	}
+
+	/**
+	 * Whether the import waits for the admin to start it. Migration
+	 * version_2_0_32 calls the import steps too, for boards an earlier build
+	 * left part way; until the admin starts it, they do nothing.
+	 *
+	 * @return bool
+	 */
+	protected function is_waiting(): bool
+	{
+		return (int) ($this->config[self::STATE_CONFIG] ?? 0) === self::STATE_WAITING;
+	}
+
+	/**
+	 * How many categories and articles there are, and how many are converted.
+	 *
+	 * @return array{categories: array{total: int, done: int}, articles: array{total: int, done: int}}
+	 */
+	public function progress(): array
+	{
+		$progress = [];
+		foreach (['categories', 'articles'] as $key)
+		{
+			$names = $this->tables()[$key];
+			$total = $done = 0;
+
+			// Before the start the working copy is missing or out of date
+			if ($this->is_waiting() && $this->original_table_present($key))
+			{
+				$total = $this->count_rows($names['original']);
+			}
+			else if ($this->db_tools->sql_table_exists($names['backup']))
+			{
+				$total = $this->count_rows($names['backup']);
+				$done = $this->count_rows($names['backup'], 'kb_new_id > 0');
+			}
+			$progress[$key] = ['total' => $total, 'done' => $done];
+		}
+
+		return $progress;
+	}
+
+	/**
 	 * Copy each kinerity table to its working copy and check every row
 	 * arrived. kinerity's own tables are left as they are. On a board that
 	 * never ran kinerity nothing happens.
 	 *
-	 * @throws migration_exception When a copy does not hold every row
+	 * @throws runtime_exception When a copy does not hold every row
 	 */
 	public function set_aside(): void
 	{
@@ -222,7 +293,7 @@ class kinerity_import
 			$backup_rows = $this->count_rows($names['backup']);
 			if ($original_rows !== $backup_rows)
 			{
-				throw new migration_exception('The Knowledge Base copied ' . $backup_rows . ' of the ' . $original_rows . ' rows of ' . $names['original'] . ' into ' . $names['backup'] . '. Enable the extension again to retry.');
+				throw new runtime_exception('KB_IMPORT_COPY_FAILED', [$backup_rows, $original_rows, $names['original'], $names['backup']]);
 			}
 		}
 	}
@@ -237,7 +308,7 @@ class kinerity_import
 	public function import_categories($state)
 	{
 		$names = $this->tables()['categories'];
-		if (!$this->db_tools->sql_table_exists($names['backup']))
+		if ($this->is_waiting() || !$this->db_tools->sql_table_exists($names['backup']))
 		{
 			return true;
 		}
@@ -245,9 +316,7 @@ class kinerity_import
 		$state = is_array($state) ? $state : [];
 		if (!isset($state['offset']))
 		{
-			// This extension's tables are new when the import runs, so this
-			// is 0; a board that already has categories keeps them first.
-			$state['offset'] = $this->max_value($this->table('pmkb_categories'), 'right_id');
+			$state['offset'] = $this->category_offset();
 		}
 
 		// The whole tree (ids and bounds only) to find each category's parent
@@ -333,6 +402,27 @@ class kinerity_import
 	}
 
 	/**
+	 * How far the imported tree is moved along, so that categories already on
+	 * the board come first. A request that carries on uses the position the
+	 * earlier ones used, or children would end up outside their parents.
+	 *
+	 * @return int Added to every imported left_id and right_id
+	 */
+	protected function category_offset(): int
+	{
+		$sql = 'SELECT c.left_id AS new_left_id, k.left_id AS old_left_id
+			FROM ' . $this->tables()['categories']['backup'] . ' k, ' . $this->table('pmkb_categories') . ' c
+			WHERE k.kb_new_id > 0
+				AND c.category_id = k.kb_new_id
+			ORDER BY k.left_id ASC, k.category_id ASC';
+		$result = $this->db->sql_query_limit($sql, 1);
+		$row = $this->db->sql_fetchrow($result);
+		$this->db->sql_freeresult($result);
+
+		return $row ? (int) $row['new_left_id'] - (int) $row['old_left_id'] : $this->max_value($this->table('pmkb_categories'), 'right_id');
+	}
+
+	/**
 	 * Convert the next batch of kinerity articles. An article in several
 	 * kinerity categories goes in the one with the lowest id and is
 	 * cross-listed in the others.
@@ -343,7 +433,7 @@ class kinerity_import
 	public function import_articles($state)
 	{
 		$names = $this->tables();
-		if (!$this->db_tools->sql_table_exists($names['articles']['backup']))
+		if ($this->is_waiting() || !$this->db_tools->sql_table_exists($names['articles']['backup']))
 		{
 			return true;
 		}
@@ -479,7 +569,7 @@ class kinerity_import
 	 */
 	public function finish(): void
 	{
-		if (!$this->has_backup())
+		if ($this->is_waiting() || !$this->has_backup())
 		{
 			return;
 		}
@@ -981,7 +1071,7 @@ class kinerity_import
 	 *
 	 * @return void
 	 */
-	protected function update_article_counts(): void
+	public function update_article_counts(): void
 	{
 		$counts = [];
 		$sql = 'SELECT article_category_id, COUNT(article_id) AS articles
@@ -1056,11 +1146,12 @@ class kinerity_import
 
 	/**
 	 * @param string $table
+	 * @param string $where Optional condition
 	 * @return int
 	 */
-	protected function count_rows(string $table): int
+	protected function count_rows(string $table, string $where = ''): int
 	{
-		$result = $this->db->sql_query('SELECT COUNT(*) AS total FROM ' . $table);
+		$result = $this->db->sql_query('SELECT COUNT(*) AS total FROM ' . $table . ($where !== '' ? ' WHERE ' . $where : ''));
 		$total = (int) $this->db->sql_fetchfield('total');
 		$this->db->sql_freeresult($result);
 

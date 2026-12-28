@@ -18,6 +18,8 @@ require_once (getenv('PHPBB_ROOT_PATH') ?: dirname(__DIR__, 4)) . '/includes/fun
 require_once dirname(__DIR__) . '/inc/functions_kb.php';
 require_once dirname(__DIR__) . '/inc/default_content.php';
 require_once dirname(__DIR__) . '/inc/kinerity_import.php';
+require_once dirname(__DIR__) . '/inc/kinerity_import_run.php';
+require_once dirname(__DIR__) . '/inc/intro.php';
 foreach (glob(dirname(__DIR__) . '/migrations/*.php') as $migration_file)
 {
 	require_once $migration_file;
@@ -28,6 +30,17 @@ class kinerity_import_small_batches extends kinerity_import
 {
 	public const CATEGORY_BATCH = 2;
 	public const ARTICLE_BATCH = 3;
+}
+
+/** kinerity_import_run that stops after every (tiny) batch, like a page out of time. */
+class kinerity_import_run_one_batch extends kinerity_import_run
+{
+	public const SECONDS_PER_PAGE = 0;
+
+	protected function importer(): kinerity_import
+	{
+		return new kinerity_import_small_batches($this->db, $this->db_tools, $this->table_prefix, 'en', $this->config);
+	}
 }
 
 /**
@@ -130,7 +143,7 @@ class kb_kinerity_import_test extends \PHPUnit\Framework\TestCase
 	private function drop_all_tables(): void
 	{
 		$tables = [
-			'acl_options', 'acl_groups', 'acl_users', 'acl_roles_data', 'users', 'ext',
+			'acl_options', 'acl_groups', 'acl_users', 'acl_roles_data', 'users', 'ext', 'config',
 			'notification_types', 'notifications', 'user_notifications',
 			'kb_kinerity_articles', 'kb_kinerity_categories', 'kb_kinerity_article_category',
 			'kb_articles', 'kb_categories', 'kb_article_category',
@@ -162,6 +175,7 @@ class kb_kinerity_import_test extends \PHPUnit\Framework\TestCase
 			'phpbb_acl_users'          => ['user_id' => ['UINT', 0], 'forum_id' => ['UINT', 0], 'auth_option_id' => ['UINT', 0], 'auth_role_id' => ['UINT', 0], 'auth_setting' => ['TINT:2', 0]],
 			'phpbb_acl_roles_data'     => ['role_id' => ['UINT', 0], 'auth_option_id' => ['UINT', 0], 'auth_setting' => ['TINT:2', 0]],
 			'phpbb_users'              => ['user_id' => ['UINT', 0], 'user_permissions' => ['MTEXT', ''], 'user_perm_from' => ['UINT', 0]],
+			'phpbb_config'             => ['config_name' => ['VCHAR', ''], 'config_value' => ['VCHAR', ''], 'is_dynamic' => ['BOOL', 0]],
 			'phpbb_ext'                => ['ext_name' => ['VCHAR', ''], 'ext_active' => ['BOOL', 0]],
 			'phpbb_notification_types' => ['notification_type_id' => ['USINT', 0], 'notification_type_name' => ['VCHAR', ''], 'notification_type_enabled' => ['BOOL', 1]],
 			'phpbb_notifications'      => ['notification_id' => ['UINT', 0], 'notification_type_id' => ['USINT', 0]],
@@ -768,6 +782,238 @@ line two</t>'],
 
 		$guides = $this->rows('SELECT left_id, right_id FROM phpbb_pmkb_categories WHERE category_id = ' . $this->new_category_id(1))[0];
 		$this->assertSame([3, 8], [(int) $guides['left_id'], (int) $guides['right_id']]);
+	}
+
+	/** @dataProvider engines */
+	public function test_a_new_request_part_way_through_the_categories_keeps_the_tree($engine)
+	{
+		$this->connect($engine);
+		$this->seed_kinerity_board();
+		$this->importer()->set_aside();
+		$this->install_our_tables();
+		$this->insert('phpbb_pmkb_categories', ['category_name' => 'Ours', 'category_parents' => '', 'category_details' => '', 'left_id' => 1, 'right_id' => 2]);
+
+		// Every batch in a request of its own, with no state handed on
+		do
+		{
+			$state = $this->importer(kinerity_import_small_batches::class)->import_categories(null);
+		}
+		while ($state !== true);
+
+		$bounds = [];
+		foreach ($this->rows('SELECT category_name, left_id, right_id FROM phpbb_pmkb_categories') as $row)
+		{
+			$bounds[$row['category_name']] = [(int) $row['left_id'], (int) $row['right_id']];
+		}
+		$this->assertEquals(['Ours' => [1, 2], 'Guides' => [3, 8], 'Install' => [4, 7], 'Linux &amp; BSD' => [5, 6], 'Reference' => [9, 10]], $bounds);
+	}
+
+	/**
+	 * The ACP page's side of the import, on a board that was just enabled.
+	 *
+	 * @return array{0: kinerity_import_run, 1: \phpbb\config\db, 2: \phpbb\config\db_text}
+	 */
+	private function waiting_run(string $class = kinerity_import_run::class, ?string $intro = null, int $state = kinerity_import::STATE_WAITING): array
+	{
+		foreach ([kinerity_import::STATE_CONFIG => $state, 'default_lang' => 'en', 'kb_num_articles' => 1, 'kb_intro_enabled' => 0] as $name => $value)
+		{
+			$this->insert('phpbb_config', ['config_name' => $name, 'config_value' => (string) $value]);
+		}
+		$cache = $this->createMock(\phpbb\cache\driver\driver_interface::class);
+		$cache->method('get')->willReturn(false);
+		$config = new \phpbb\config\db($this->db, $cache, 'phpbb_config');
+		$config_text = $this->createMock(\phpbb\config\db_text::class);
+		$config_text->method('get')->willReturn($intro ?? intro::stored_plain_text(default_content::lang('en', 'KB_INTRO_DEFAULT_TEXT')));
+		$auth = $this->createMock(\phpbb\auth\auth::class);
+
+		return [new $class($this->db, $this->tools, $config, $config_text, $cache, $auth, 'phpbb_', sys_get_temp_dir() . '/' . uniqid('kb-lock-') . '-'), $config, $auth];
+	}
+
+	/** @dataProvider engines */
+	public function test_nothing_is_copied_or_converted_until_the_admin_starts_the_import($engine)
+	{
+		$this->connect($engine);
+		$this->seed_kinerity_board();
+		$this->install_our_tables();
+		[$run, $config] = $this->waiting_run();
+
+		// What enabling does: version_2_0_32's steps, on a waiting import
+		$waiting = new kinerity_import($this->db, $this->tools, 'phpbb_', 'en', $config);
+		$this->assertTrue($waiting->import_categories(0));
+		$this->assertTrue($waiting->import_articles(0));
+		$waiting->finish();
+		$this->assertFalse($waiting->has_backup());
+		$this->assertFalse($run->work());
+
+		$this->assertCount(0, $this->rows('SELECT category_id FROM phpbb_pmkb_categories'));
+		$this->assertCount(0, $this->rows('SELECT article_id FROM phpbb_pmkb_articles'));
+		$this->assertSame(['categories' => ['total' => 4, 'done' => 0], 'articles' => ['total' => 8, 'done' => 0]], $run->progress());
+		$this->assertSame(kinerity_import::STATE_WAITING, $run->state());
+	}
+
+	/** @dataProvider engines */
+	public function test_copies_kept_from_a_purge_wait_for_the_admin_too($engine)
+	{
+		$this->connect($engine);
+		$this->seed_kinerity_board();
+		$this->importer()->set_aside();
+		foreach (['articles', 'categories', 'article_category'] as $table)
+		{
+			$this->tools->sql_table_drop('phpbb_kb_' . $table);
+		}
+		$this->install_our_tables();
+		[$run, $config] = $this->waiting_run();
+
+		$this->assertTrue((new kinerity_import($this->db, $this->tools, 'phpbb_', 'en', $config))->import_articles(0));
+		$this->assertCount(0, $this->rows('SELECT article_id FROM phpbb_pmkb_articles'));
+
+		$this->assertTrue($run->start());
+		$this->assertTrue($run->work());
+		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_pmkb_articles'));
+	}
+
+	/** @dataProvider engines */
+	public function test_the_page_runs_the_import_over_several_requests($engine)
+	{
+		$this->connect($engine);
+		$this->seed_kinerity_board();
+		$this->install_our_tables();
+		[$run, $config, $auth] = $this->waiting_run(kinerity_import_run_one_batch::class);
+		$auth->expects($this->once())->method('acl_clear_prefetch');
+
+		$this->assertTrue($run->start());
+		$this->assertTrue($run->is_running());
+		$this->assertFalse($run->start(), 'a second click must not copy the tables again');
+
+		$pages = 1;
+		while (!$run->work())
+		{
+			$this->assertTrue($run->is_running());
+			$this->assertLessThan(20, ++$pages, 'the import never finished');
+		}
+		$this->assertGreaterThan(3, $pages);
+
+		$this->assertSame(kinerity_import::STATE_FINISHED, $run->state());
+		$this->assertSame('3', (string) $this->rows("SELECT config_value FROM phpbb_config WHERE config_name = 'kb_kinerity_import'")[0]['config_value']);
+		$this->assertSame(['categories' => ['total' => 4, 'done' => 4], 'articles' => ['total' => 8, 'done' => 8]], $run->progress());
+		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_pmkb_articles'));
+		$this->assertSame(8, (int) $config['kb_num_articles']);
+		$this->assertSame(1, (int) $config['kb_intro_enabled']);
+
+		// A late reload of the finished import changes nothing
+		$this->assertFalse($run->work());
+		$this->assertFalse($run->start());
+		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_pmkb_articles'));
+	}
+
+	public function test_phpbb_4_0s_database_tools_are_told_the_table_prefix()
+	{
+		$this->connect('sqlite');
+		$this->seed_kinerity_board();
+		$this->install_our_tables();
+		if ($this->tools instanceof \phpbb\db\tools\doctrine)
+		{
+			// As the container hands them out on an ACP page
+			$this->tools = new \phpbb\db\tools\doctrine($this->tools->get_connection());
+		}
+		[$run] = $this->waiting_run();
+		$this->assertTrue($run->start());
+	}
+
+	public function test_a_request_uses_the_state_another_request_left()
+	{
+		$this->connect('sqlite');
+		$this->seed_kinerity_board();
+		$this->install_our_tables();
+		[$run, $config] = $this->waiting_run();
+
+		// Another request finished the import after this one read its settings
+		$this->db->sql_query("UPDATE phpbb_config SET config_value = '3' WHERE config_name = 'kb_kinerity_import'");
+		$this->assertSame(kinerity_import::STATE_WAITING, $run->state());
+		$this->assertFalse($run->start());
+		$this->assertSame(kinerity_import::STATE_FINISHED, $run->state());
+		$this->assertFalse($this->tools->sql_table_exists('phpbb_kb_kinerity_articles'));
+	}
+
+	public function test_an_introduction_the_admin_wrote_is_left_alone()
+	{
+		$this->connect('sqlite');
+		$this->seed_kinerity_board();
+		$this->install_our_tables();
+		[$run, $config] = $this->waiting_run(kinerity_import_run::class, '<t>Our own words</t>');
+		$run->start();
+		$this->assertTrue($run->work());
+		$this->assertSame(0, (int) $config['kb_intro_enabled']);
+	}
+
+	public function test_stopping_part_way_counts_what_was_imported()
+	{
+		$this->connect('sqlite');
+		$this->seed_kinerity_board();
+		$this->install_our_tables();
+		[$run, $config] = $this->waiting_run(kinerity_import_run_one_batch::class);
+		$run->start();
+		for ($page = 0; $page < 100 && !$this->rows('SELECT article_id FROM phpbb_pmkb_articles'); $page++)
+		{
+			$this->assertFalse($run->work());
+		}
+		$imported = count($this->rows('SELECT article_id FROM phpbb_pmkb_articles'));
+		$this->assertGreaterThan(0, $imported);
+
+		$run->hide();
+		$this->assertSame(kinerity_import::STATE_NONE, $run->state());
+		$this->assertSame($imported, (int) $config['kb_num_articles']);
+		$counted = $this->rows('SELECT SUM(number_articles) AS total FROM phpbb_pmkb_categories');
+		$this->assertSame($imported, (int) $counted[0]['total']);
+	}
+
+	public function test_dismissing_deletes_nothing_and_starting_without_data_is_refused()
+	{
+		$this->connect('sqlite');
+		$this->seed_kinerity_board();
+		$this->install_our_tables();
+		[$run, $config] = $this->waiting_run();
+		$run->hide();
+		$this->assertSame(kinerity_import::STATE_NONE, $run->state());
+		$this->assertFalse($run->start());
+		$this->assertCount(8, $this->rows('SELECT article_id FROM phpbb_kb_articles'));
+
+		foreach (['articles', 'categories', 'article_category'] as $table)
+		{
+			$this->tools->sql_table_drop('phpbb_kb_' . $table);
+		}
+		$config->set(kinerity_import::STATE_CONFIG, kinerity_import::STATE_WAITING);
+		$this->assertFalse($run->has_data());
+		$this->expectException(\phpbb\exception\runtime_exception::class);
+		$this->expectExceptionMessage('KB_IMPORT_NO_DATA');
+		$run->start();
+	}
+
+	/** @dataProvider engines */
+	public function test_enabling_offers_the_import_only_where_there_is_data($engine)
+	{
+		$this->connect($engine);
+		$config = new \phpbb\config\config([]);
+		$migration = new \phpbbmodders\knowledgebase\migrations\kinerity_tables_set_aside($config, $this->db, $this->tools, '', 'php', 'phpbb_', []);
+		$migration->offer_import();
+		$this->assertFalse(isset($config[kinerity_import::STATE_CONFIG]));
+
+		$this->seed_kinerity_board();
+		$migration->offer_import();
+		$this->assertSame(kinerity_import::STATE_WAITING, (int) $config[kinerity_import::STATE_CONFIG]);
+		$this->assertFalse($this->tools->sql_table_exists('phpbb_kb_kinerity_articles'));
+		$this->assertSame([['config.remove', ['kb_kinerity_import']]], $migration->revert_data());
+	}
+
+	public function test_the_import_page_has_the_same_access_rule_in_the_migration_and_the_module()
+	{
+		$migration = new \phpbbmodders\knowledgebase\migrations\version_2_0_35(new \phpbb\config\config([]), $this->createMock(\phpbb\db\driver\driver_interface::class), $this->createMock(\phpbb\db\tools\tools_interface::class), '', 'php', 'phpbb_', []);
+		require_once dirname(__DIR__) . '/acp/import_info.php';
+		$module = (new \phpbbmodders\knowledgebase\acp\import_info())->module();
+		$added = $migration->update_data()[0][1][2];
+		$this->assertSame($module['modes']['import']['auth'], $added['module_auth']);
+		$this->assertStringContainsString('acl_a_manage_kb && cfg_kb_kinerity_import', $added['module_auth']);
+		$this->assertSame(['\phpbbmodders\knowledgebase\migrations\version_2_0_34'], \phpbbmodders\knowledgebase\migrations\version_2_0_35::depends_on());
 	}
 
 	public function test_the_migrations_run_in_the_right_order()

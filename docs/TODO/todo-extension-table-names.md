@@ -118,7 +118,7 @@ names contain the table name, and phpBB finds them by those names.
 
 ## Kailey's Knowledge Base
 
-Kailey's tables are now only read. `kinerity_tables_set_aside` still copies
+Kailey's tables are now only read. The import still copies
 them to `kb_kinerity_*` working tables, which the import converts and marks
 row by row as before, but no longer drops them. The import no longer removes
 Kailey's permissions, ACP modules, settings, notification types or
@@ -127,8 +127,8 @@ extensions-list entry either: the admin removes Kailey's Knowledge Base with its
 `docs/upgrading-from-kinerity.md`). Enabling still refuses while Kailey's Knowledge Base is
 enabled, because both use the `/kb` web address.
 
-Moving the import itself to an ACP page is the separate
-[deferred import plan](todo-deferred-kinerity-import.md).
+The import itself has since moved to an ACP page; see the
+[completed plan](archive/archive1.md#import-from-kaileys-knowledge-base-in-the-acp-completed-12282026).
 
 ## Existing migrations
 

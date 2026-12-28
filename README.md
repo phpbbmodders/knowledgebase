@@ -62,8 +62,8 @@ Upgrading from the original `sheer/knowledgebase` extension? See
 over.
 
 Moving from Kailey's Knowledge Base (`kinerity/knowledgebase`)? See
-[Moving from Kailey's Knowledge Base](docs/upgrading-from-kinerity.md): enabling this extension
-imports its categories, articles and permissions.
+[Moving from Kailey's Knowledge Base](docs/upgrading-from-kinerity.md): once this extension is enabled,
+you import its categories, articles and permissions on a page in the ACP.
 
 Attachments are stored under `store/phpbbmodders_knowledgebase/files/` in the board's own folder,
 with the rest of phpBB's data, so they stay when the extension's folder is replaced to upgrade it.

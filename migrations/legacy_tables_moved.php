@@ -25,7 +25,7 @@ class legacy_tables_moved extends \phpbb\db\migration\migration
 	{
 		return [
 			'\phpbbmodders\knowledgebase\migrations\legacy_tables_detect',
-			'\phpbbmodders\knowledgebase\migrations\version_2_0_34',
+			'\phpbbmodders\knowledgebase\migrations\version_2_0_35',
 		];
 	}
 

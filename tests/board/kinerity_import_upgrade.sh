@@ -14,17 +14,22 @@
 # enabled, enabling this checkout must be refused with the message that names
 # Kailey's Knowledge Base and the /kb pages. Then disable kinerity and enable
 # this checkout, and:
-#   1. tests/board/kinerity_import_check.php compares every row kinerity had
+#   1. tests/board/run_kinerity_import.py imports the data on the ACP's
+#      Import page, which must have waited for that;
+#   2. tests/board/kinerity_import_check.php compares every row kinerity had
 #      with what was imported, and checks kinerity was left installed;
-#   2. kinerity is purged with phpBB's own Delete data, which must succeed
+#   3. kinerity is purged with phpBB's own Delete data, which must succeed
 #      and leave this extension's tables alone;
-#   3. phpbb-test-board's feature check runs on the board (adds a category
-#      and an article, then disables, purges and enables this extension).
+#   4. phpbb-test-board's feature check runs on the board (adds a category
+#      and an article, then disables, purges and enables this extension);
+#   5. the import is then offered again, from the copies that were kept, and
+#      works a second time.
 #
-# kinerity cannot be installed on MSSQL (its first migration inserts a fixed
-# id into an identity column), so MSSQL is not in the default list. Nor can
-# it be enabled on phpBB 4.0 with SQLite ("database is locked" in its own
-# migration), so that combination is skipped.
+# kinerity cannot be installed on MSSQL: its first migration inserts a fixed
+# id into an identity column. On those boards a copy of it without the two
+# sample ids is used, so the import itself is tested there too.
+# PHP before 8.5.6 can stop on phpBB 4.0 with SQLite ("database is locked",
+# php/php-src#21483); run this with another PHP first in PATH for that case.
 # Boards are rebuilt from scratch on every run. Database containers are
 # bound to 127.0.0.1 and removed afterwards.
 #
@@ -37,13 +42,14 @@ NEW_CHECKOUT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 REPOS_DIR="$(cd "$NEW_CHECKOUT/.." && pwd)"
 KINERITY_CHECKOUT=""
 BRANCHES="3.3,master"
-DATABASES="sqlite,mysql,mariadb,postgres"
+DATABASES="sqlite,mysql,mariadb,postgres,mssql"
 WORK_DIR="$HOME/.cache/phpbb-release-tools/kb-kinerity-import"
 SEED_FORUM="$REPOS_DIR/seed-forum"
 RELEASE_TOOLS="$REPOS_DIR/phpbb-release-tools"
 BASE_PORT=8190
-CATEGORIES=200
-ARTICLES=3000
+CATEGORIES=20
+ARTICLES=300
+FEATURE_CHECK=yes
 
 usage() {
 	cat <<'EOF'
@@ -55,9 +61,11 @@ Options:
   -k, --kinerity DIR      kinerity/knowledgebase checkout (required)
   -n, --new DIR           Knowledge Base checkout to move to (default: this checkout)
   -b, --branches LIST     phpBB branches, comma-separated (default: 3.3,master)
-  -d, --databases LIST    databases, comma-separated (default: sqlite,mysql,mariadb,postgres)
-  -c, --categories N      kinerity categories to seed (default: 200)
-  -a, --articles N        kinerity articles to seed (default: 3000)
+  -d, --databases LIST    databases, comma-separated (default: sqlite,mysql,mariadb,postgres,mssql)
+  -c, --categories N      kinerity categories to seed (default: 20)
+  -a, --articles N        kinerity articles to seed (default: 300)
+  -q, --no-feature-check  leave out step 4, which opens every page of the article
+                          list; for large imports, such as -c 200 -a 10000
   -w, --work-dir DIR      where boards, configs and logs go
                           (default: ~/.cache/phpbb-release-tools/kb-kinerity-import)
   -s, --seed-forum DIR    seed-forum checkout (default: seed-forum beside this repository)
@@ -84,6 +92,7 @@ while [ $# -gt 0 ]; do
 		-d|--databases) DATABASES="${2:?}"; shift 2 ;;
 		-c|--categories) CATEGORIES="${2:?}"; shift 2 ;;
 		-a|--articles) ARTICLES="${2:?}"; shift 2 ;;
+		-q|--no-feature-check) FEATURE_CHECK=no; shift ;;
 		-w|--work-dir) WORK_DIR="${2:?}"; shift 2 ;;
 		-s|--seed-forum) SEED_FORUM="${2:?}"; shift 2 ;;
 		-r|--release-tools) RELEASE_TOOLS="${2:?}"; shift 2 ;;
@@ -151,6 +160,22 @@ board_php() {
 	python3 "$SEED_FORUM/bin/board-php.py" "$@"
 }
 
+# kinerity's fixtures on the board $root. A container for MSSQL boards does not
+# get this script's environment, so there the sizes are set inside PHP.
+seed_kinerity() {
+	if [ "$database" = mssql ]; then
+		board_php "$root" -r "putenv('SEED_KINERITY_CATEGORIES=$CATEGORIES'); putenv('SEED_KINERITY_ARTICLES=$ARTICLES');
+			\$argv = \$_SERVER['argv'] = ['seed', '$root']; \$argc = 2; require '$SEED_FORUM/bin/seed-kinerity-fixtures.php';"
+	else
+		seed_forum --config "$kinerity_config" --only kinerity --seed-only
+	fi
+}
+
+import_page() {
+	python3 "$NEW_CHECKOUT/tests/board/run_kinerity_import.py" "$root" --port "$port" \
+		--release-tools "$RELEASE_TOOLS" --seed-forum "$SEED_FORUM" "$@" 2>&1 | tee -a "$log"
+}
+
 summary=()
 failed=0
 port="$BASE_PORT"
@@ -170,16 +195,19 @@ for branch in "${branch_list[@]}"; do
 			port=$((port + 1))
 			continue
 		fi
-		if [ "$branch" = master ] && [ "$database" = sqlite ]; then
-			echo "== $name: skipped; kinerity cannot be enabled on phpBB 4.0 with SQLite"
-			summary+=("$name: skipped (kinerity cannot be enabled there)")
-			port=$((port + 1))
-			continue
+		kinerity_source="$KINERITY_CHECKOUT"
+		if [ "$database" = mssql ]; then
+			kinerity_source="$WORK_DIR/$name-kinerity-source"
+			rm -rf "$kinerity_source"
+			cp -r "$KINERITY_CHECKOUT" "$kinerity_source"
+			sed -i -E "/^\t\t\t\t'(category|article)_id'\t+=> 1,\$/d" "$kinerity_source/migrations/v10x/release_0_0_1.php"
+			# The link between the two sample rows has no identity column
+			sed -i -E "/sample_data_article_category = array\(/,/^\t\t\);/s/^\t\t\tarray\(\$/&\n\t\t\t\t'category_id' => 1,\n\t\t\t\t'article_id' => 1,/" "$kinerity_source/migrations/v10x/release_0_0_1.php"
 		fi
 		mkdir -p "$root"
 		write_config "$bare_config" "$root" "$branch" "$database" "$port"
-		write_config "$kinerity_config" "$root" "$branch" "$database" "$port" "kinerity=$KINERITY_CHECKOUT=bin/seed-kinerity-fixtures.php"
-		write_config "$both_config" "$root" "$branch" "$database" "$port" "kinerity=$KINERITY_CHECKOUT=" "knowledgebase=$NEW_CHECKOUT="
+		write_config "$kinerity_config" "$root" "$branch" "$database" "$port" "kinerity=$kinerity_source=bin/seed-kinerity-fixtures.php"
+		write_config "$both_config" "$root" "$branch" "$database" "$port" "kinerity=$kinerity_source=" "knowledgebase=$NEW_CHECKOUT="
 		: > "$log"
 		# On MSSQL boards seed-forum runs PHP in a container that sees only the
 		# board's folder, so the board scripts go there. They are copied after
@@ -197,7 +225,7 @@ for branch in "${branch_list[@]}"; do
 				|| ! seed_forum --config "$kinerity_config" --mount >> "$log" 2>&1 \
 				|| ! board_php "$root" "$helpers/enable_kinerity.php" "$root" >> "$log" 2>&1 \
 				|| ! seed_forum --config "$kinerity_config" --purge-cache >> "$log" 2>&1 \
-				|| ! seed_forum --config "$kinerity_config" --only kinerity --seed-only >> "$log" 2>&1; then
+				|| ! seed_kinerity >> "$log" 2>&1; then
 			tail -15 "$log" | sed 's/^/   /'
 			result="KINERITY BOARD FAILED"
 		else
@@ -226,6 +254,8 @@ for branch in "${branch_list[@]}"; do
 				result="ENABLE FAILED"
 			else
 				echo "   enabled in $((SECONDS - start)) s"
+				echo "== $name: import on the ACP's Import page"
+				import_page || result="IMPORT PAGE FAILED"
 				echo "== $name: import check"
 				if ! board_php "$root" "$helpers/kinerity_import_check.php" "$root" 2>&1 | tee -a "$log" | grep -E "^FAIL|checks? (passed|failed)"; then
 					result="IMPORT CHECK FAILED"
@@ -247,10 +277,18 @@ for branch in "${branch_list[@]}"; do
 				fi
 				seed_forum --config "$both_config" --purge-cache >> "$log" 2>&1 || true
 				echo "== $name: feature check"
-				if ! "$RELEASE_TOOLS/phpbb-test-board/feature_checks.py" "$NEW_CHECKOUT" --seed-board "$root" --port "$port" \
+				if [ "$FEATURE_CHECK" = no ]; then
+					echo "   left out; disabling, purging and enabling this extension"
+					for step in disable purge enable; do
+						board_php "$root" "$root/bin/phpbbcli.php" "extension:$step" phpbbmodders/knowledgebase --no-interaction >> "$log" 2>&1 \
+							|| result="ROUND TRIP FAILED"
+					done
+				elif ! "$RELEASE_TOOLS/phpbb-test-board/feature_checks.py" "$NEW_CHECKOUT" --seed-board "$root" --port "$port" \
 						--seed-forum "$SEED_FORUM" 2>&1 | tee -a "$log"; then
 					result="FEATURE CHECK FAILED"
 				fi
+				echo "== $name: import again after the purge"
+				import_page --again || result="SECOND IMPORT FAILED"
 			fi
 		fi
 		[ "$result" = passed ] || failed=1
