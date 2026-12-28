@@ -341,28 +341,26 @@ class search
 
 				if ($show_results === 'posts')
 				{
-					if (!empty($row['article_markdown']))
+					// Text without a BBCode uid is stored as XML, which has to be
+					// rendered before it can be shortened
+					if (!empty($row['article_markdown']) || !$row['bbcode_uid'])
 					{
-						$row['article_body'] = $this->article_text->search_display($row['article_body'], $row['bbcode_uid'], $return_chars);
+						$row['article_body'] = $this->article_text->search_display($row['article_body'], $row['bbcode_uid'], $return_chars, !empty($row['article_markdown']));
 					}
 					else
 					{
 						$text_only_message = $message = $row['article_body'];
-						if ($row['bbcode_uid'])
-						{
-							$text_only_message = str_replace('[*:' . $row['bbcode_uid'] . ']', '&sdot;&nbsp;', $text_only_message);
+						$text_only_message = str_replace('[*:' . $row['bbcode_uid'] . ']', '&sdot;&nbsp;', $text_only_message);
 
-							// no BBCode in text only message
-							strip_bbcode($text_only_message, $row['bbcode_uid']);
-							$row['article_body'] = get_context($text_only_message, array_filter(explode('|', $hilit), 'strlen'), $return_chars);
-							$row['article_body'] = bbcode_nl2br($row['article_body']);
+						// no BBCode in text only message
+						strip_bbcode($text_only_message, $row['bbcode_uid']);
+						$row['article_body'] = get_context($text_only_message, array_filter(explode('|', $hilit), 'strlen'), $return_chars);
+						$row['article_body'] = bbcode_nl2br($row['article_body']);
 
-						}
 						if ($return_chars == -1 || utf8_strlen($text_only_message) < ($return_chars + 3))
 						{
-							$row['article_body'] = $this->article_text->display($message, $row['bbcode_uid'], !empty($row['article_markdown']), false);
+							$row['article_body'] = $this->article_text->display($message, $row['bbcode_uid'], false, false);
 						}
-
 					}
 
 					if ($hilit)
@@ -401,6 +399,9 @@ class search
 		]);
 
 		$this->template->assign_vars([
+			// Leaves the search box out of the page header, as on the board's own
+			// search page, so this form's keywords field is the only one
+			'S_IN_SEARCH'        => true,
 			'S_SHOW_TITLES'      => !($show_results === 'posts'),
 			'S_SELECT_SORT_DAYS' => $s_limit_days,
 			'S_SELECT_SORT_KEY'  => $s_sort_key,

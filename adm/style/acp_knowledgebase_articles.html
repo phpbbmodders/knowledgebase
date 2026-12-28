@@ -39,7 +39,7 @@
 						<col class="row1"/>
 						<col class="row2"/>
 					</colgroup>
-					<tbody>
+					<thead>
 					<tr>
 						<th>ID</th>
 						<th>{{ lang('ARTICLE') }}</th>
@@ -49,6 +49,8 @@
 						<th>{{ lang('EDIT_DATE') }}</th>
 						<th>&nbsp;</th>
 					</tr>
+					</thead>
+					<tbody>
 					{% for articles in loops.articles %}
 						<tr>
 							<td>{{ articles.ID }}</td>

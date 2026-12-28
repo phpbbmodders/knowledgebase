@@ -114,13 +114,22 @@ class article_text
 		}
 	}
 
-	/** Render a Markdown search excerpt without cutting stored XML or HTML tags. */
-	public function search_display(string $stored, string $uid, int $length): string
+	/**
+	 * Render a search excerpt without cutting stored XML or HTML tags. The ids
+	 * of its headings are left out: several articles share one page there.
+	 *
+	 * @param string $stored   Stored article text
+	 * @param string $uid      Stored BBCode uid
+	 * @param int    $length   Characters to keep, or 0 or less for all of them
+	 * @param bool   $markdown Whether the article is a Markdown article
+	 * @return string
+	 */
+	public function search_display(string $stored, string $uid, int $length, bool $markdown = true): string
 	{
-		$html = $this->display($stored, $uid, true, false);
-		if ($length <= 0)
+		$html = $this->display($stored, $uid, $markdown, false);
+		if ($html === '')
 		{
-			return $html;
+			return '';
 		}
 		$document = new \DOMDocument('1.0', 'UTF-8');
 		$previous_errors = libxml_use_internal_errors(true);
@@ -134,7 +143,7 @@ class article_text
 			libxml_use_internal_errors($previous_errors);
 		}
 		$root = $document->getElementById('kb-search-excerpt');
-		$remaining = $length;
+		$remaining = $length > 0 ? $length : PHP_INT_MAX;
 		$trim = function (\DOMNode $node) use (&$trim, &$remaining): void
 		{
 			foreach (iterator_to_array($node->childNodes) as $child)
@@ -155,6 +164,10 @@ class article_text
 				}
 				else
 				{
+					if ($child instanceof \DOMElement)
+					{
+						$child->removeAttribute('id');
+					}
 					$trim($child);
 				}
 			}

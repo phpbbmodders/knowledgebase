@@ -32,7 +32,7 @@
 	<thead>
 	<tr>
 		<th>{{ lang('ARTICLE') }}</th>
-		<th class="kb-index-author">{{ lang('ARTICLE_AUTHOR') }}{{ lang('COLON') }}{{ lang('ARTICLE_DATE') }}</th>
+		<th class="kb-index-author">{{ lang('ARTICLE_AUTHOR') }} / {{ lang('ARTICLE_DATE') }}</th>
 		<th class="kb-index-author">{{ lang('KB_STATUS') }}</th>
 	</tr>
 	</thead>
@@ -82,14 +82,14 @@
 					</form>
 				{% endif %}
 				{% if art_row.NEXT_STEP %}
-					<br><small>{{ art_row.NEXT_STEP }}</small>
+					<div class="kb-next-step"><small>{{ art_row.NEXT_STEP }}</small></div>
 				{% endif %}
 			</td>
 		</tr>
 	{% endfor %}
 	{% if not loops.art_row|length %}
 		<tr class="bg1">
-			<td colspan="3">{{ lang('NO_ARTICLES') }}</td>
+			<td colspan="3">{{ lang('KB_NO_ARTICLES_TO_SHOW') }}</td>
 		</tr>
 	{% endif %}
 	</tbody>

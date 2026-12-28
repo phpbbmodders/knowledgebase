@@ -1837,3 +1837,23 @@ that Disapprove deletes the article. **Require review before approval** in the A
   disabling and enabling keeps a changed value, and purging leaves nothing behind.
 - PHPUnit on phpBB 3.3.x and master with MySQL and PostgreSQL fixtures: 628 tests. The only errors are
   the local SQLite ones described in the section above, 3 and 14, as before.
+
+## Every page looked at, and what that found - 12/27/2026
+
+Claude opened every page of the extension on phpBB 3.3 and 4.0 as guest, member and administrator, on a
+desktop and a phone, with every choice of each setting, and looked at the pictures. Fixed:
+
+- **Private drafts of an edit** could be read, replaced and thrown away by any moderator who opened the
+  edit form. Now only whoever saved one, and the article's authors when one of them did, can use it.
+- **The permission form** listed `kb_m_change_author` in the User permissions tab too, and selected "Never"
+  for permissions that were not set, so saving the form stored "Never".
+- **Search results** showed the stored code of BBCode articles longer than the excerpt, and repeated the
+  heading ids of the articles.
+- **On a phone** the author block squeezed the article's title, buttons covered titles and hung into the next
+  row, and two ACP tables had no labels.
+- Smaller: refused author changes are pages of the board now, the edit and approve pages have their breadcrumbs
+  and headings, empty lists say "no articles", an empty Permissions heading is gone, and the ACP
+  attachment pages ask for an article ID instead of a post ID.
+
+`kb_draft_edit_access_test.php`, `kb_acp_permission_form_test.php` and `kb_article_text_test.php` cover the
+first three, and `check_knowledgebase` in phpbb-release-tools checks them on a board.

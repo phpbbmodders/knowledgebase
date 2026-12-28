@@ -212,6 +212,24 @@ dd.action {
 	background: #6c6c6c;
 }
 
+/* The explanation of the statuses on "Manage Your Articles". */
+.kb-status-legend {
+	margin-top: 8px;
+}
+
+.kb-status-legend dd {
+	margin: 2px 0 8px;
+}
+
+/* The queue: room between buttons that wrap, and the same gap above every hint. */
+.kb-index-table .button2 {
+	margin-bottom: 4px;
+}
+
+.kb-next-step {
+	margin-top: 4px;
+}
+
 /*
  * .postbody (core, see the .kb-meta ~ .postbody rules above) is
  * position:relative with no z-index of its own - browsers still
@@ -432,9 +450,35 @@ table.kb-index-table select {
 	margin-right: 0;
 }
 
+/*
+ * On a phone there is no room beside the title for the author block: it goes
+ * above the article at full width, and the buttons get a line of their own.
+ * In the article tables each cell is a line, so nothing limits its width, and
+ * a cell must be as tall as the buttons that float in it.
+ */
 @media (max-width: 700px) {
 	.kb-article-heading {
 		margin-right: 0;
+	}
+
+	.kb-meta {
+		float: none;
+		width: auto;
+		margin-bottom: 8px;
+	}
+
+	.kb-meta ~ .postbody .post-buttons {
+		position: static;
+		float: right;
+		max-width: none;
+		margin: 5px 0;
+	}
+
+	table.kb-index-table .kb-index-author,
+	table.kb-index-table .kb-index-views {
+		max-width: none;
+		width: auto;
+		overflow: hidden;
 	}
 }
 

@@ -1747,6 +1747,27 @@ class functions_kb
 	}
 
 	/**
+	 * Whether the current user may read, replace or discard a draft of an
+	 * edit: whoever saved it, and the article's authors when one of them did.
+	 * A moderator who can edit the article has no access to an author's draft.
+	 *
+	 * @param array $draft_edit          Row from get_article_draft_edit()
+	 * @param int   $primary_author_id   The article's own author_id
+	 * @param int   $primary_author_type AUTHOR_TYPE_USER or AUTHOR_TYPE_GROUP
+	 * @return bool
+	 */
+	public function can_use_draft_edit(array $draft_edit, int $primary_author_id, int $primary_author_type): bool
+	{
+		$article_id = (int) $draft_edit['article_id'];
+		$edited_by = (int) $draft_edit['edited_by'];
+
+		return $edited_by === (int) $this->user->data['user_id'] || (
+			$this->is_article_author($article_id, $primary_author_id, $primary_author_type) &&
+			$this->is_article_author($article_id, $primary_author_id, $primary_author_type, $edited_by)
+		);
+	}
+
+	/**
 	 * Store (or replace) the draft-of-an-edit for an article. At most one
 	 * is kept per article, same as a pending revision.
 	 *

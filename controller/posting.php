@@ -449,7 +449,7 @@ class posting
 			if ($article_status !== functions_kb::STATUS_DRAFT && !$submit && !$preview)
 			{
 				$draft_edit = $this->kb->get_article_draft_edit($art_id);
-				if ($draft_edit)
+				if ($draft_edit && $this->kb->can_use_draft_edit($draft_edit, (int) $article_author_id, (int) $article_author_type))
 				{
 					$has_draft_edit = true;
 					$article_title = (string) $draft_edit['article_title'];
@@ -595,7 +595,12 @@ class posting
 			// A draft is unfinished by definition, so only a real submission
 			// needs every required field filled in.
 			$required_fields_missing = !$savedraft && !empty($missing_required_fields);
-			if ($article_title && $description_error === '' && !$required_fields_missing && ($savedraft || $has_content))
+			// Only one draft of an edit is kept for an article, and saving one
+			// must not replace a draft the current user may not even read
+			$draft_edit = $edit ? $this->kb->get_article_draft_edit($art_id) : null;
+			$others_draft_edit = $draft_edit && !$this->kb->can_use_draft_edit($draft_edit, (int) $article_author_id, (int) $article_author_type);
+			$draft_refused = $savedraft && $others_draft_edit;
+			if (!$draft_refused && $article_title && $description_error === '' && !$required_fields_missing && ($savedraft || $has_content))
 			{
 				if (!$is_redirect)
 				{
@@ -793,8 +798,12 @@ class posting
 						);
 						$this->kb->post_changelog_entry($art_id, $article_title, $changelog_message);
 
-						// Superseded by the real pending revision just queued.
-						$this->kb->delete_article_draft_edit($art_id);
+						// Superseded by the real pending revision just queued. Someone
+						// else's private draft is not this user's to throw away.
+						if (!$others_draft_edit)
+						{
+							$this->kb->delete_article_draft_edit($art_id);
+						}
 
 						$msg = $this->language->lang('ARTICLE_REVISION_SUBMITTED');
 					}
@@ -901,7 +910,10 @@ class posting
 							$this->kb->post_changelog_entry($art_id, $article_title, $changelog_message);
 
 							// Superseded by the real edit just applied.
-							$this->kb->delete_article_draft_edit($art_id);
+							if (!$others_draft_edit)
+							{
+								$this->kb->delete_article_draft_edit($art_id);
+							}
 						}
 
 						if ($savedraft)
@@ -1051,6 +1063,10 @@ class posting
 				}
 				meta_refresh(2, $redirect);
 				trigger_error($msg);
+			}
+			else if ($draft_refused)
+			{
+				$error[] = $this->language->lang('KB_DRAFT_EDIT_TAKEN');
 			}
 			else
 			{
@@ -1255,7 +1271,14 @@ class posting
 
 		$title = $mode == 'edit' ? $this->language->lang('EDIT_ARTICLE') : ($is_redirect ? $this->language->lang('KB_SUBMIT_REDIRECT') : $this->language->lang('ADD_ARTICLE'));
 
-		$this->kb->assign_nav_tabs_vars($is_redirect ? 'redirect' : 'submit', $cat_id);
+		if ($mode == 'edit')
+		{
+			$this->kb->assign_nav_tabs_vars('', $cat_id, $title);
+		}
+		else
+		{
+			$this->kb->assign_nav_tabs_vars($is_redirect ? 'redirect' : 'submit', $cat_id);
+		}
 
 		return $this->helper->render('@phpbbmodders_knowledgebase/kb_post_body.html', ($this->language->lang('LIBRARY') . ' &raquo; ' . $title));
 	}

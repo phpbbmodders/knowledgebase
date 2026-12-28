@@ -12,6 +12,7 @@
  */
 namespace phpbbmodders\knowledgebase\controller;
 
+use phpbb\exception\http_exception;
 use phpbbmodders\knowledgebase\inc\functions_kb;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -39,7 +40,7 @@ class change_author
 		if ((int) $this->user->data['user_id'] === ANONYMOUS ||
 			(!$this->auth->acl_get('u_kb_view') && !$this->auth->acl_get('a_manage_kb')))
 		{
-			return new Response($this->language->lang('NOT_AUTHORISED'), 403);
+			throw new http_exception(403, 'NOT_AUTHORISED');
 		}
 		$id = $this->request->variable('k', 0);
 		$result = $this->db->sql_query('SELECT * FROM ' . $this->articles_table . ' WHERE article_id = ' . (int) $id);
@@ -47,11 +48,11 @@ class change_author
 		$this->db->sql_freeresult($result);
 		if (!$article || (int) $article['status'] === functions_kb::STATUS_DRAFT)
 		{
-			return new Response($this->language->lang('ARTICLE_NO_EXISTS'), 404);
+			throw new http_exception(404, 'ARTICLE_NO_EXISTS');
 		}
 		if (!$this->kb->acl_kb_get_any($this->kb->get_article_categories($id), 'kb_m_change_author'))
 		{
-			return new Response($this->language->lang('NOT_AUTHORISED'), 403);
+			throw new http_exception(403, 'NOT_AUTHORISED');
 		}
 		if ($this->kb->article_has_draft_edit($id))
 		{

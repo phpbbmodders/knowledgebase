@@ -2648,7 +2648,7 @@ class acp_controller
 
 					$sql = 'SELECT * FROM ' . $this->options_table . '
 						WHERE auth_option_id <> 0
-							AND auth_option LIKE \'%' . $key . '%\'';
+							AND auth_option ' . $this->db->sql_like_expression($this->db->get_any_char() . $key . $this->db->get_any_char());
 					$res = $this->db->sql_query($sql);
 
 					while ($row = $this->db->sql_fetchrow($res))
@@ -2684,27 +2684,13 @@ class acp_controller
 
 					$option_settings = $this->request->variable('setting', [[['' => 0]]]);
 
-					$res = array_diff(array_count_values($_options), ['1']);
-					$index = key($res);
-					$v = $res[$index];
-
-					$all_yes = $all_never = $all_no = false;
-					if (count($_options) == $v)
-					{
-						if ($index === 1)
-						{
-							$all_yes = true;
-						}
-						else if ($index === 0)
-						{
-							$all_never = true;
-						}
-						else if ($index === '')
-						{
-							$all_never = true;
-							$all_no = true;
-						}
-					}
+					// The tab takes one colour when all its permissions are set alike
+					$settings = array_unique(array_map('strval', $_options));
+					$setting = count($settings) === 1 ? reset($settings) : null;
+					$all_yes = $setting === '1';
+					$all_no = $setting === '';
+					// The read-only view has no "No" column
+					$all_never = $setting === '0' || ($all_no && $mode == 'mask');
 
 					$this->template->assign_block_vars('p_mask.g_mask.category', [
 							'PERMISSION_TYPE' => $value,
@@ -2720,8 +2706,10 @@ class acp_controller
 
 						if (!isset($option) || $option === '')
 						{
+							// The read-only view has no "No" column. In the form only
+							// "No" may be selected, or saving would store "Never"
 							$_no = true;
-							$_never = true;
+							$_never = $mode == 'mask';
 						}
 						else if ($option)
 						{
