@@ -68,7 +68,7 @@ is no longer needed.
 Boards have already run `version_2_0_32`, so its effect on them must not
 change:
 
-- New migration `version_2_0_34`, depending on `version_2_0_33`: on boards
+- New migration `version_2_0_35`, depending on `version_2_0_34`: on boards
   where `version_2_0_32` already converted everything, set
   `kb_kinerity_import` = `done` and do nothing else.
 - `version_2_0_32` and `version_2_0_33` do nothing on a board that has not run

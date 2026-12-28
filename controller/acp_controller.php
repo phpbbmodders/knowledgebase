@@ -315,6 +315,7 @@ class acp_controller
 			'S_FORUM_POST'             => '<option value="0"' . (!$announce_forum_id ? ' selected="selected"' : '') . '>' . $this->language->lang('KB_NONE_DISABLED') . '</option>' . make_forum_select($announce_forum_id, 0, true, true, false),
 			'S_CHANGELOG_FORUM_POST'   => '<option value="0"' . (!$this->config['kb_changelog_forum_id'] ? ' selected="selected"' : '') . '>' . $this->language->lang('KB_NONE_DISABLED') . '</option>' . make_forum_select($this->config['kb_changelog_forum_id'], 0, true, true, false),
 			'S_CONTACT_GROUP_OPTIONS'  => $contact_group_options,
+			'REQUIRE_REVIEW_ON'        => ($this->config['kb_require_review'] ?? 1) ? 'checked="checked"' : '',
 			'S_FORUM_PREFIX'           => $this->config_text->get('kb_forum_prefix'),
 			'S_TOPIC_PREFIX'           => $this->config_text->get('kb_topic_prefix'),
 			'S_FORCIBLY'               => $this->config['kb_sort_type'] == 0,
@@ -399,6 +400,7 @@ class acp_controller
 
 		$team_groups = array_map('intval', $this->request->variable('team_groups', [0]));
 		$this->config_text->set('kb_team_groups', json_encode($team_groups));
+		$this->config->set('kb_require_review', $this->request->variable('require_review', 0) ? 1 : 0);
 
 		$this->config->set('kb_contact_group', $this->valid_contact_group($this->request->variable('contact_group', 0)));
 	}

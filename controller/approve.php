@@ -241,6 +241,8 @@ class approve
 		// Same options for every unassigned row below - computed once
 		// rather than re-querying the team group list per row.
 		$team_options = $this->get_team_options(0);
+		$review_required = $this->is_review_required();
+		$is_blocked = false;
 
 		foreach ($art_rows as $art_row)
 		{
@@ -253,6 +255,8 @@ class approve
 			$has_revision = in_array($status, [functions_kb::STATUS_ACTIVE, functions_kb::STATUS_INACTIVE], true) && !empty($edit_flags[$art_id]['revision']);
 			$assigned_team_id = (int) $art_row['assigned_team_id'];
 			$effective_team_id = $assigned_team_id ?: (int) ($category_info['default_team_id'] ?? 0);
+			$next_step = self::next_step($status, $review_required, $effective_team_id, $team_options !== '');
+			$is_blocked = $is_blocked || $next_step === 'KB_NO_TEAM';
 
 			$this->template->assign_block_vars('art_row', [
 				'ID'                     => $art_id,
@@ -281,6 +285,9 @@ class approve
 				// this method's own SQL WHERE above, the same kb_m_approve
 				// check do_review()'s $is_moderator uses.
 				'S_CAN_REVIEW'           => $status === functions_kb::STATUS_NEW && $effective_team_id,
+				'S_CAN_APPROVE'          => self::can_approve($status, $review_required),
+				// The missing team is said once above the list, not on every row
+				'NEXT_STEP'              => $next_step && $next_step !== 'KB_NO_TEAM' ? $this->language->lang($next_step) : '',
 				'U_TOPIC'                => $art_row['topic_id'] ? append_sid("{$this->phpbb_root_path}viewtopic." . $this->php_ext, 'f=' . $this->config['kb_forum_id'] . '&amp;t=' . $art_row['topic_id']) : '',
 				'TEAM_OPTIONS'           => $team_options,
 			]);
@@ -290,6 +297,7 @@ class approve
 			'TOTAL_ITEMS'            => $this->language->lang('TOTAL_ITEMS', $article_count),
 			'CURRENT_PAGE_NUMBER'    => $this->pagination->get_on_page($per_page, $start),
 			'S_KNOWLEDGEBASE'        => true,
+			'S_NO_TEAM'              => $is_blocked,
 			'S_ACTION'               => $this->helper->route('phpbbmodders_knowledgebase_queue'),
 			'S_FILTER_ALL'           => $display['value'] === 'all',
 			'S_FILTER_REDIRECT'      => $display['value'] === 'redirect',
@@ -439,6 +447,9 @@ class approve
 
 		$has_revision = in_array($status, [functions_kb::STATUS_ACTIVE, functions_kb::STATUS_INACTIVE], true) && $this->kb->article_has_pending_revision($art_id);
 		$revision = $has_revision ? $this->kb->get_article_revision($art_id) : null;
+		$team_options = $this->get_team_options((int) $kb_article_info['assigned_team_id']);
+		$review_required = $this->is_review_required();
+		$next_step = $is_moderator ? self::next_step($status, $review_required, $effective_team_id, $team_options !== '') : '';
 
 		$this->template->assign_vars([
 			'ARTICLE_AUTHOR'        => $this->kb->get_author_display($kb_article_info),
@@ -462,7 +473,9 @@ class approve
 			'S_IS_ASSIGNED'         => (bool) $kb_article_info['assigned_team_id'],
 			'S_CAN_REVIEW'          => $status === functions_kb::STATUS_NEW && $effective_team_id &&
 				($is_moderator || $this->kb->is_team_member([$effective_team_id])),
-			'S_TEAM_OPTIONS'        => $this->get_team_options((int) $kb_article_info['assigned_team_id']),
+			'S_TEAM_OPTIONS'        => $team_options,
+			'S_CAN_APPROVE'         => $is_moderator && self::can_approve($status, $review_required),
+			'NEXT_STEP'             => $next_step ? $this->language->lang($next_step) : '',
 			// Approve and deny both message the author - show the reason
 			// field whenever either button is available.
 			'S_SHOW_REASON_FIELD'   => $is_moderator && in_array($status, [functions_kb::STATUS_NEW, functions_kb::STATUS_REVIEWED], true),
@@ -557,7 +570,7 @@ class approve
 	 */
 	protected function do_approve(int $art_id, int $status, array $kb_article_info, array $kb_category_info, string $redirect, string $reason = ''): void
 	{
-		if ($status !== functions_kb::STATUS_REVIEWED)
+		if (!self::can_approve($status, $this->is_review_required()))
 		{
 			return;
 		}
@@ -789,6 +802,50 @@ class approve
 			$options .= '<option value="' . $group_id . '"' . ($group_id === $selected_team_id ? ' selected="selected"' : '') . '>' . $group_name . '</option>';
 		}
 		return $options;
+	}
+
+	/**
+	 * @return bool Whether a new article must be marked reviewed before it can be approved
+	 */
+	protected function is_review_required(): bool
+	{
+		return (bool) ($this->config['kb_require_review'] ?? 1);
+	}
+
+	/**
+	 * Whether a moderator can approve an article now.
+	 *
+	 * @param int  $status          The article's status
+	 * @param bool $review_required The "Require review before approval" setting
+	 * @return bool
+	 */
+	public static function can_approve(int $status, bool $review_required): bool
+	{
+		return $status === functions_kb::STATUS_REVIEWED || ($status === functions_kb::STATUS_NEW && !$review_required);
+	}
+
+	/**
+	 * What a moderator has to do before a new article can be approved.
+	 *
+	 * @param int  $status            The article's status
+	 * @param bool $review_required   The "Require review before approval" setting
+	 * @param int  $effective_team_id The team that reviews the article, 0 for none
+	 * @param bool $has_teams         Whether the board has a team to assign it to
+	 * @return string Language key, empty when nothing has to be done first
+	 */
+	public static function next_step(int $status, bool $review_required, int $effective_team_id, bool $has_teams): string
+	{
+		if ($status !== functions_kb::STATUS_NEW || !$review_required)
+		{
+			return '';
+		}
+
+		if ($effective_team_id)
+		{
+			return 'KB_NEXT_STEP_REVIEW';
+		}
+
+		return $has_teams ? 'KB_NEXT_STEP_ASSIGN' : 'KB_NO_TEAM';
 	}
 
 	/**

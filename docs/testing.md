@@ -1816,3 +1816,24 @@ or a category is deleted.
   shown for a subcategory. Claude saw these fail before the change and work after it.
 - Not run on a board: the links in e-mails and in the announcement topic, and the attachment, orphan
   and lost-file pages of the ACP.
+
+## An optional review step, explained in the queue - 12/27/2026
+
+panhead asked on phpBB.com why the Administration tab offers Assign and Disapprove but not Approve. A
+new article has to be marked reviewed first, but nothing on the page said so, and on a board without a
+team it could not be approved at all.
+
+The queue and the approve page now name the next step, say so when no team has been chosen, and warn
+that Disapprove deletes the article. **Require review before approval** in the ACP (migration
+`version_2_0_34`, on by default) can be switched off; moderators then approve a new article directly.
+
+- `tests/kb_require_review_test.php` covers when an article can be approved, the next step for every
+  case, a board without the setting (the review stays required), and the migration.
+- `check_knowledgebase` in `phpbb-test-board/feature_checks.py` (phpbb-release-tools) now covers the
+  texts, a refused early approval, the ACP setting in both positions, and approving directly.
+- `db-matrix.sh` passed on all ten boards (phpBB 3.3.20 and 4.0.0-a3-dev; SQLite, MySQL, MariaDB,
+  PostgreSQL, MSSQL), 35 checks each. `legacy_tables_upgrade.sh` passed on SQLite on both versions.
+- On 3.3 with SQLite, updating from the published build (`fbd5a28`) adds the setting switched on,
+  disabling and enabling keeps a changed value, and purging leaves nothing behind.
+- PHPUnit on phpBB 3.3.x and master with MySQL and PostgreSQL fixtures: 628 tests. The only errors are
+  the local SQLite ones described in the section above, 3 and 14, as before.

@@ -248,6 +248,15 @@
 			{% endfor %}
 		</dl>
 		<dl>
+			<dt>
+				<label for="require_review">{{ lang('KB_REQUIRE_REVIEW') }}{{ lang('COLON') }}</label><br>
+				<span>{{ lang('KB_REQUIRE_REVIEW_EXPLAIN') }}</span>
+			</dt>
+			<dd>
+				<input name="require_review" id="require_review" type="checkbox" value="1" {{ REQUIRE_REVIEW_ON }}/>
+			</dd>
+		</dl>
+		<dl>
 			<dt><label for="contact_group">{{ lang('KB_CONTACT_GROUP') }}{{ lang('COLON') }}</label><br>
 				<span>{{ lang('KB_CONTACT_GROUP_EXPLAIN') }}</span></dt>
 			<dd><select name="contact_group" id="contact_group">{{ S_CONTACT_GROUP_OPTIONS }}</select></dd>

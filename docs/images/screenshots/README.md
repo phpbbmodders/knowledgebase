@@ -14,7 +14,8 @@ browsing on for the category-tree capture and restores its previous setting.
 The current fixture is the seed-forum board at `http://localhost:8102`.
 
 The two ACP pages are taken in full, so a setting further down the page is not cut off.
-The ACP configuration page and the two introduction shots (11/12/2026) come from
+The ACP configuration page, the approval queue, the approve page (12/27/2026) and the two
+introduction shots (11/12/2026) come from
 `phpbb-release-tools/phpbb-test-board/screenshots.py` instead, on a board built by its
 `setup-board.sh` with seed-forum's standard fixtures, which is why they are narrower than the rest.
 
@@ -56,9 +57,15 @@ The form for a new article.
 
 ## The approval queue
 
-The Administration tab: new articles and revisions waiting for review, with the actions available to a moderator.
+The Administration tab: new articles and revisions waiting for review, with the actions available to a moderator and, under a new article, the next step before it can be approved.
 
-<a href="05-approval-queue.png"><img src="05-approval-queue.png" width="960" height="715" alt="The approval queue"></a>
+<a href="05-approval-queue.png"><img src="05-approval-queue.png" width="960" height="675" alt="The approval queue"></a>
+
+## Approving an article
+
+An article's own page in the queue: the reason sent to the author, the next step, and the warning that Disapprove deletes the article.
+
+<a href="19-approve-page.png"><img src="19-approve-page.png" width="960" height="675" alt="The approve page of a new article"></a>
 
 ## Search
 
@@ -68,9 +75,9 @@ Results of a search on the Knowledge Base's own search page.
 
 ## ACP configuration
 
-**Extensions > Knowledge Base > Configuration**, the whole page: the announcement and changelog forums, hierarchical browsing, the introduction above the index, the alternative stylesheet, the **Recent changes feed** (RSS, Atom or both), the number of articles per page, the description length and the sorting order, then the attachment settings, the review teams and the contact group.
+**Extensions > Knowledge Base > Configuration**, the whole page: the announcement and changelog forums, hierarchical browsing, the introduction above the index, the alternative stylesheet, the **Recent changes feed** (RSS, Atom or both), the number of articles per page, the description length and the sorting order, then the attachment settings, the review teams, **Require review before approval** and the contact group.
 
-<a href="07-acp-configuration.png"><img src="07-acp-configuration.png" width="960" height="1277" alt="The configuration page in the ACP"></a>
+<a href="07-acp-configuration.png"><img src="07-acp-configuration.png" width="960" height="1313" alt="The configuration page in the ACP"></a>
 
 ## Knowledge Base articles in the board's search
 
