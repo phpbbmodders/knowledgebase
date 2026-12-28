@@ -58,27 +58,24 @@
 					<a class="button2" href="{{ art_row.S_ACTION }}">{{ lang('APPROVE') }}</a>&nbsp;
 				{% endif %}
 				{% if art_row.S_STATUS_NEW or art_row.S_STATUS_REVIEWED %}
-					<a class="button2" href="{{ art_row.S_ACTION }}">{{ lang('DISAPPROVE') }}</a>
+					<a class="button2" href="{{ art_row.S_ACTION }}">{{ lang('DISAPPROVE') }}</a>&nbsp;
 				{% endif %}
 				{% if art_row.S_HAS_REVISION %}
 					<a class="button2" href="{{ art_row.S_ACTION }}">{{ lang('KB_REVIEW_REVISION') }}</a>&nbsp;
 				{% endif %}
-				{% if (art_row.S_STATUS_NEW and art_row.S_CAN_REVIEW) or art_row.S_STATUS_ACTIVE or art_row.S_STATUS_INACTIVE %}
-					<form method="post" action="{{ art_row.S_ACTION }}">
+				{% set queue_action = '' %}
+				{% if art_row.S_STATUS_NEW and art_row.S_CAN_REVIEW %}
+					{% set queue_action = {value: 'review', label: 'KB_MARK_REVIEWED'} %}
+				{% elseif art_row.S_STATUS_ACTIVE %}
+					{% set queue_action = {value: 'deactivate', label: 'KB_DEACTIVATE'} %}
+				{% elseif art_row.S_STATUS_INACTIVE %}
+					{% set queue_action = {value: 'reactivate', label: 'KB_REACTIVATE'} %}
+				{% endif %}
+				{% if queue_action %}
+					<form method="post" action="{{ art_row.S_ACTION }}" style="display: inline;">
 						{{ S_FORM_TOKEN }}
 						<input type="hidden" name="redirect_queue" value="1">
-						<select name="action" aria-label="{{ lang('KB_QUEUE_ACTION') }}">
-							{% if art_row.S_STATUS_NEW and art_row.S_CAN_REVIEW %}
-								<option value="review">{{ lang('KB_MARK_REVIEWED') }}</option>
-							{% endif %}
-							{% if art_row.S_STATUS_ACTIVE %}
-								<option value="deactivate">{{ lang('KB_DEACTIVATE') }}</option>
-							{% endif %}
-							{% if art_row.S_STATUS_INACTIVE %}
-								<option value="reactivate">{{ lang('KB_REACTIVATE') }}</option>
-							{% endif %}
-						</select>&nbsp;
-						<button class="button2" type="submit">{{ lang('GO') }}</button>
+						<button class="button2" type="submit" name="action" value="{{ queue_action.value }}">{{ lang(queue_action.label) }}</button>
 					</form>
 				{% endif %}
 				{% if art_row.NEXT_STEP %}

@@ -272,9 +272,13 @@ dd.action {
  * where the button's submitted form value has to differ from its
  * visible label, which <input type="submit"> can't do), which core's
  * CSS silently never matches, leaving them completely unstyled.
+ *
+ * The queue's link buttons (Approve, Disapprove, Review revision) stand next
+ * to these, so they get the same look; phpBB 4.0 shows them as plain links.
  */
 button.button1,
-button.button2 {
+button.button2,
+.kb-index-table a.button2 {
 	width: auto !important;
 	padding: 1px 3px;
 	border: 1px solid #666666;
@@ -293,7 +297,8 @@ button.button1 {
 }
 
 button.button1:hover,
-button.button2:hover {
+button.button2:hover,
+.kb-index-table a.button2:hover {
 	border-color: #d31141;
 	color: #d31141;
 	background-color: #d2d2d2;
@@ -301,7 +306,8 @@ button.button2:hover {
 }
 
 button.button1:focus,
-button.button2:focus {
+button.button2:focus,
+.kb-index-table a.button2:focus {
 	border-color: #11a3ea;
 	color: #0f4987;
 	outline-style: none;
@@ -335,6 +341,14 @@ table.kb-index-table select {
 	min-height: 24px;
 	min-width: 24px;
 	vertical-align: middle;
+}
+
+/* A link does not centre its text in that height by itself, as a button does. */
+table.kb-index-table a.button2 {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	text-decoration: none;
 }
 
 /*
