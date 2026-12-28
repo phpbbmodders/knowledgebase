@@ -1885,6 +1885,13 @@ class acp_controller
 		$sql_where = ($sort_days) ? (time() - ($sort_days * 86400)) : 0;
 		$sql_sort = $sort_by_sql[$sort_key] . ' ' . (($sort_dir == 'd') ? 'DESC' : 'ASC');
 
+		// phpBB steps back one page at a time from a start past the last entry, which never ends for a huge number
+		$sql = 'SELECT COUNT(log_id) AS num_entries
+			FROM ' . $this->logs_table;
+		$result = $this->db->sql_query($sql);
+		$start = max(0, min($start, (int) $this->db->sql_fetchfield('num_entries')));
+		$this->db->sql_freeresult($result);
+
 		$log_data = [];
 		$log_count = 0;
 		$start = view_log('admin', $log_data, $log_count, $this->config['topics_per_page'], $start, 0, 0, 0, $sql_where, $sql_sort);
@@ -3557,7 +3564,7 @@ class acp_controller
 				break;
 
 				default:
-					trigger_error('NO_ACTION', E_USER_ERROR);
+					trigger_error($this->language->lang('NO_ACTION') . adm_back_link($this->u_action), E_USER_WARNING);
 			}
 		}
 		else

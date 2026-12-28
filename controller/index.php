@@ -142,10 +142,9 @@ class index
 					FROM ' . $this->articles_table . ' a
 					LEFT JOIN ' . USERS_TABLE . ' u ON (a.author_id = u.user_id AND a.author_type = 0)
 					WHERE a.article_category_id = ' . (int) $cat_row['category_id'] . '
-					AND a.article_date =
-						(SELECT MAX(article_date) AS max FROM ' . $this->articles_table . '
-						WHERE article_category_id = ' . (int) $cat_row['category_id'] . ' ' . $sql_where . ')';
-			$res = $this->db->sql_query($sql);
+						' . $sql_where . '
+					ORDER BY a.article_date DESC, a.article_id DESC';
+			$res = $this->db->sql_query_limit($sql, 1);
 			$art_row = $this->db->sql_fetchrow($res);
 			$this->db->sql_freeresult($res);
 
