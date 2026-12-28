@@ -8,7 +8,7 @@ A knowledge base for phpBB: categorised articles in Markdown or BBCode, with rev
 
 - Articles in categories, shown as one flat index with a category dropdown (the default) or as a category tree, in each member's board style, with an optional colour stylesheet.
 - Articles written in BBCode or Markdown, with attachments, custom fields (a dropdown, radio buttons or a checkbox list, each optionally required) and a plain-text description.
-- Private drafts, revisions, and an approval queue where moderators assign, review, approve or reject articles and edits; authors get notifications and, by default, private messages.
+- Private drafts, revisions, and an approval queue where moderators assign, review, approve or reject articles and edits (the review step can be switched off); authors get notifications and, by default, private messages.
 - Co-authors, and **Change author** to hand an article to another member or a Knowledge Base team. Every transfer is logged.
 - Article status (draft, pending, pending revision) on article pages, category lists and queues, without showing what a draft says.
 - Search with phpBB-style native, MySQL fulltext or PostgreSQL fulltext backends, and a Knowledge Base block in the board's own search results.
