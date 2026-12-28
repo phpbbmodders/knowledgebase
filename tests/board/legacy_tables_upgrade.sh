@@ -30,7 +30,8 @@ REPOS_DIR="$(cd "$NEW_CHECKOUT/.." && pwd)"
 OLD_CHECKOUT=""
 BRANCHES="3.3,master"
 DATABASES="sqlite,mysql,mariadb,postgres,mssql"
-WORK_DIR="$HOME/.cache/phpbb-release-tools/kb-legacy-tables"
+# Not under ~/.cache: phpBB hides PHP warnings from files with "cache" in their path
+WORK_DIR="$HOME/.local/share/phpbb-release-tools/kb-legacy-tables"
 SEED_FORUM="$REPOS_DIR/seed-forum"
 RELEASE_TOOLS="$REPOS_DIR/phpbb-release-tools"
 BASE_PORT=8170
@@ -50,7 +51,7 @@ Options:
   -b, --branches LIST     phpBB branches, comma-separated (default: 3.3,master)
   -d, --databases LIST    databases, comma-separated (default: sqlite,mysql,mariadb,postgres,mssql)
   -w, --work-dir DIR      where boards, configs and logs go
-                          (default: ~/.cache/phpbb-release-tools/kb-legacy-tables)
+                          (default: ~/.local/share/phpbb-release-tools/kb-legacy-tables)
   -s, --seed-forum DIR    seed-forum checkout (default: seed-forum beside this repository)
   -r, --release-tools DIR phpbb-release-tools checkout (default: beside this repository)
   -p, --base-port PORT    first board port; each board gets the next one (default: 8170)

@@ -376,7 +376,10 @@ class acp_controller
 		$unit_bytes = ['b' => 1, 'kb' => 1024, 'mb' => 1048576];
 		$unit = $this->request->variable('size_select', 'b');
 
-		return max(0, (int) round($this->request->variable('max_filesize', 0.0) * ($unit_bytes[$unit] ?? 1)));
+		$bytes = round($this->request->variable('max_filesize', 0.0) * ($unit_bytes[$unit] ?? 1));
+
+		// PHP 8.5 warns about numbers too large for an integer
+		return (int) max(0, min($bytes, 2 ** 53));
 	}
 
 	/** Set the options a user can configure

@@ -32,7 +32,8 @@ from urllib.parse import urljoin
 
 NEW = Path(__file__).resolve().parents[2]
 REPOS = NEW.parent
-WORK = Path.home() / ".cache/phpbb-release-tools/kb-kinerity-import/cut-off"
+# Not under ~/.cache: phpBB hides PHP warnings from files with "cache" in their path
+WORK = Path.home() / ".local/share/phpbb-release-tools/kb-kinerity-import/cut-off"
 STATE = "SELECT config_value FROM phpbb_config WHERE config_name = 'kb_kinerity_import'"
 KB = "phpbbmodders/knowledgebase"
 failures = 0

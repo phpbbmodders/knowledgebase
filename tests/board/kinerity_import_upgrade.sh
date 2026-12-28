@@ -43,7 +43,8 @@ REPOS_DIR="$(cd "$NEW_CHECKOUT/.." && pwd)"
 KINERITY_CHECKOUT=""
 BRANCHES="3.3,master"
 DATABASES="sqlite,mysql,mariadb,postgres,mssql"
-WORK_DIR="$HOME/.cache/phpbb-release-tools/kb-kinerity-import"
+# Not under ~/.cache: phpBB hides PHP warnings from files with "cache" in their path
+WORK_DIR="$HOME/.local/share/phpbb-release-tools/kb-kinerity-import"
 SEED_FORUM="$REPOS_DIR/seed-forum"
 RELEASE_TOOLS="$REPOS_DIR/phpbb-release-tools"
 BASE_PORT=8190
@@ -67,7 +68,7 @@ Options:
   -q, --no-feature-check  leave out step 4, which opens every page of the article
                           list; for large imports, such as -c 200 -a 10000
   -w, --work-dir DIR      where boards, configs and logs go
-                          (default: ~/.cache/phpbb-release-tools/kb-kinerity-import)
+                          (default: ~/.local/share/phpbb-release-tools/kb-kinerity-import)
   -s, --seed-forum DIR    seed-forum checkout (default: seed-forum beside this repository)
   -r, --release-tools DIR phpbb-release-tools checkout (default: beside this repository)
   -p, --base-port PORT    first board port; each board gets the next one (default: 8190)
