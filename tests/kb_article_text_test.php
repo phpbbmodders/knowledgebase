@@ -121,6 +121,33 @@ class kb_article_text_test extends \PHPUnit\Framework\TestCase
 		$this->assertStringNotContainsString('Hidden tail', $html);
 	}
 
+	public function test_a_bbcode_article_is_rendered_before_the_excerpt_is_cut()
+	{
+		$article_text = $this->getMockBuilder(article_text::class)->disableOriginalConstructor()->onlyMethods(['display'])->getMock();
+		$article_text->expects($this->once())->method('display')->with('<r>stored BBCode</r>', '', false, false)
+			->willReturn('<strong class="text-strong">Moderation</strong><br>Everyday procedures');
+
+		$this->assertSame('<strong class="text-strong">Moderation</strong><br>Every…', $article_text->search_display('<r>stored BBCode</r>', '', 15, false));
+	}
+
+	/** Several articles share the results page, and their headings the same names. */
+	public function test_search_results_carry_no_heading_ids()
+	{
+		$this->renderer->method('get_viewcensors')->willReturn(false);
+		$this->renderer->method('render')->willReturn('<h2 id="kb-before-you-begin">Before you begin</h2><p>Text</p>');
+
+		$this->assertSame('<h2>Before you begin</h2><p>Text</p>', $this->article_text->search_display('<r>stored</r>', '', -1));
+		$this->assertSame('<h2>Before…</h2>', $this->article_text->search_display('<r>stored</r>', '', 6));
+	}
+
+	public function test_an_empty_article_has_an_empty_excerpt()
+	{
+		$this->renderer->method('get_viewcensors')->willReturn(false);
+		$this->renderer->method('render')->willReturn('');
+
+		$this->assertSame('', $this->article_text->search_display('<t></t>', '', 300));
+	}
+
 	public function test_unlimited_markdown_search_renders_the_stored_article()
 	{
 		$this->renderer->method('get_viewcensors')->willReturn(false);

@@ -289,7 +289,7 @@ class acp_controller
 
 		$this->template->assign_vars([
 			'S_NOT_WRITABLE'           => !$dirIsWritable,
-			'S_EXT_GROUP_SIZE_OPTIONS' => size_select_options($identifier),
+			'S_EXT_GROUP_SIZE_OPTIONS' => $this->get_size_unit_options($identifier),
 			'MAX_ATTACHMENTS'          => $this->config['kb_max_attachments'],
 			'EXTGROUP_FILESIZE'        => $max_filesize,
 			'ADVANCED_FORM'            => $announce_forum_id ? '' : 'none',
@@ -345,6 +345,40 @@ class acp_controller
 		return $options;
 	}
 
+	/** Get the unit choices for the maximum file size
+	 *
+	 * phpBB's own size_select_options() returns HTML in 3.3 and an array in 4.0.
+	 *
+	 * @param string $selected The unit to select: b, kb or mb
+	 * @return string HTML options
+	 * @access protected
+	 */
+	protected function get_size_unit_options(string $selected): string
+	{
+		$options = '';
+		foreach (['b' => 'BYTES', 'kb' => 'KIB', 'mb' => 'MIB'] as $value => $label)
+		{
+			$options .= '<option value="' . $value . '"' . ($selected === $value ? ' selected="selected"' : '') . '>' . $this->language->lang($label) . '</option>';
+		}
+
+		return $options;
+	}
+
+	/** Get the submitted maximum file size in bytes
+	 *
+	 * The form shows a size such as 1.5 MiB, so the number can have decimals.
+	 *
+	 * @return int
+	 * @access protected
+	 */
+	protected function get_submitted_max_filesize(): int
+	{
+		$unit_bytes = ['b' => 1, 'kb' => 1024, 'mb' => 1048576];
+		$unit = $this->request->variable('size_select', 'b');
+
+		return max(0, (int) round($this->request->variable('max_filesize', 0.0) * ($unit_bytes[$unit] ?? 1)));
+	}
+
 	/** Set the options a user can configure
 	 *
 	 * @return void
@@ -368,9 +402,7 @@ class acp_controller
 		}
 
 		// Max file size
-		$max_filesize = (int) $this->request->variable('max_filesize', 0);
-		$size_select = $this->request->variable('size_select', 'b');
-		$max_filesize = ($size_select == 'kb') ? round($max_filesize * 1024) : (($size_select == 'mb') ? round($max_filesize * 1048576) : $max_filesize);
+		$max_filesize = $this->get_submitted_max_filesize();
 
 		// Save config value
 		$this->config->set('kb_font_icon', $kb_font_icon);
@@ -1853,6 +1885,13 @@ class acp_controller
 		$sql_where = ($sort_days) ? (time() - ($sort_days * 86400)) : 0;
 		$sql_sort = $sort_by_sql[$sort_key] . ' ' . (($sort_dir == 'd') ? 'DESC' : 'ASC');
 
+		// phpBB steps back one page at a time from a start past the last entry, which never ends for a huge number
+		$sql = 'SELECT COUNT(log_id) AS num_entries
+			FROM ' . $this->logs_table;
+		$result = $this->db->sql_query($sql);
+		$start = max(0, min($start, (int) $this->db->sql_fetchfield('num_entries')));
+		$this->db->sql_freeresult($result);
+
 		$log_data = [];
 		$log_count = 0;
 		$start = view_log('admin', $log_data, $log_count, $this->config['topics_per_page'], $start, 0, 0, 0, $sql_where, $sql_sort);
@@ -2648,7 +2687,7 @@ class acp_controller
 
 					$sql = 'SELECT * FROM ' . $this->options_table . '
 						WHERE auth_option_id <> 0
-							AND auth_option LIKE \'%' . $key . '%\'';
+							AND auth_option ' . $this->db->sql_like_expression($this->db->get_any_char() . $key . $this->db->get_any_char());
 					$res = $this->db->sql_query($sql);
 
 					while ($row = $this->db->sql_fetchrow($res))
@@ -2673,38 +2712,19 @@ class acp_controller
 									AND category_id = ' . $cat_id;
 							$result1 = $this->db->sql_query($sql1);
 							$auth = $this->db->sql_fetchrow($result1);
-
-							if (!isset($auth['auth_setting']))
-							{
-								$auth['auth_setting'] = '';
-							}
-							$_options[$name] = $auth['auth_setting'];
+							$_options[$name] = $auth['auth_setting'] ?? '';
 						}
 					}
 
 					$option_settings = $this->request->variable('setting', [[['' => 0]]]);
 
-					$res = array_diff(array_count_values($_options), ['1']);
-					$index = key($res);
-					$v = $res[$index];
-
-					$all_yes = $all_never = $all_no = false;
-					if (count($_options) == $v)
-					{
-						if ($index === 1)
-						{
-							$all_yes = true;
-						}
-						else if ($index === 0)
-						{
-							$all_never = true;
-						}
-						else if ($index === '')
-						{
-							$all_never = true;
-							$all_no = true;
-						}
-					}
+					// The tab takes one colour when all its permissions are set alike
+					$settings = array_unique(array_map('strval', $_options));
+					$setting = count($settings) === 1 ? reset($settings) : null;
+					$all_yes = $setting === '1';
+					$all_no = $setting === '';
+					// The read-only view has no "No" column
+					$all_never = $setting === '0' || ($all_no && $mode == 'mask');
 
 					$this->template->assign_block_vars('p_mask.g_mask.category', [
 							'PERMISSION_TYPE' => $value,
@@ -2720,8 +2740,10 @@ class acp_controller
 
 						if (!isset($option) || $option === '')
 						{
+							// The read-only view has no "No" column. In the form only
+							// "No" may be selected, or saving would store "Never"
 							$_no = true;
-							$_never = true;
+							$_never = $mode == 'mask';
 						}
 						else if ($option)
 						{
@@ -3542,7 +3564,7 @@ class acp_controller
 				break;
 
 				default:
-					trigger_error('NO_ACTION', E_USER_ERROR);
+					trigger_error($this->language->lang('NO_ACTION') . adm_back_link($this->u_action), E_USER_WARNING);
 			}
 		}
 		else

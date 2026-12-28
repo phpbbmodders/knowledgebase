@@ -454,6 +454,7 @@ class approve
 		$this->template->assign_vars([
 			'ARTICLE_AUTHOR'        => $this->kb->get_author_display($kb_article_info),
 			'ARTICLE_TITLE'         => $kb_article_info['article_title'],
+			'U_ARTICLE'             => $this->helper->route('phpbbmodders_knowledgebase_article', ['k' => $art_id]),
 			'ARTICLE_DESCRIPTION'   => $kb_article_info['article_description'],
 			'ARTICLE_CATEGORY'      => $kb_category_info['category_name'],
 			'S_STATUS_NEW'          => $status === functions_kb::STATUS_NEW,
@@ -482,6 +483,15 @@ class approve
 			'S_ACTION'              => $this->helper->route('phpbbmodders_knowledgebase_approve', ['id' => $art_id]),
 			'U_TOPIC'               => $kb_article_info['topic_id'] ? append_sid("{$this->phpbb_root_path}viewtopic." . $this->php_ext, 'f=' . $this->config['kb_forum_id'] . '&amp;t=' . $kb_article_info['topic_id']) : '',
 			'S_KNOWLEDGEBASE'       => true,
+		]);
+
+		$this->template->assign_block_vars('navlinks', [
+			'FORUM_NAME'   => $this->language->lang('LIBRARY'),
+			'U_VIEW_FORUM' => $this->helper->route('phpbbmodders_knowledgebase_index'),
+		]);
+		$this->template->assign_block_vars('navlinks', [
+			'FORUM_NAME'   => $this->language->lang('KB_TAB_ADMINISTRATION'),
+			'U_VIEW_FORUM' => $this->helper->route('phpbbmodders_knowledgebase_queue'),
 		]);
 
 		$this->kb->assign_nav_tabs_vars('admin', (int) $kb_article_info['article_category_id']);

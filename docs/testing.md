@@ -1837,3 +1837,36 @@ that Disapprove deletes the article. **Require review before approval** in the A
   disabling and enabling keeps a changed value, and purging leaves nothing behind.
 - PHPUnit on phpBB 3.3.x and master with MySQL and PostgreSQL fixtures: 628 tests. The only errors are
   the local SQLite ones described in the section above, 3 and 14, as before.
+
+## Every page looked at, and what that found - 12/27/2026
+
+Claude opened every page of the extension on phpBB 3.3 and 4.0 as guest, member and administrator, on a
+desktop and a phone, with every choice of each setting, and looked at the pictures. Fixed:
+
+- **Private drafts of an edit** could be read, replaced and thrown away by any moderator who opened the
+  edit form. Now only whoever saved one, and the article's authors when one of them did, can use it.
+- **The permission form** listed `kb_m_change_author` in the User permissions tab too, and selected "Never"
+  for permissions that were not set, so saving the form stored "Never".
+- **Search results** showed the stored code of BBCode articles longer than the excerpt, and repeated the
+  heading ids of the articles.
+- **On a phone** the author block squeezed the article's title, buttons covered titles and hung into the next
+  row, and two ACP tables had no labels.
+- **The last article of a category**, shown with hierarchical browsing on, could name an article that was still
+  waiting for approval or a private draft, when it was saved in the same second as the newest published one.
+- **On phpBB 4.0** the unit list of the maximum file size was empty, so saving the settings stored 256 KiB as
+  256 bytes. The buttons of an article were missing on phones, and paragraphs were smaller than lists.
+- **Two admin pages** failed on a hand-typed address: the log with a huge page number ran until PHP's time
+  limit, and an unknown action on the search page gave a "General Error".
+- Smaller: refused author changes are pages of the board now, the edit and approve pages have their breadcrumbs
+  and headings, empty lists say "no articles", an empty Permissions heading is gone, and the ACP
+  attachment pages ask for an article ID instead of a post ID.
+
+`kb_draft_edit_access_test.php`, `kb_acp_permission_form_test.php` and `kb_article_text_test.php` cover the
+first three, `kb_acp_max_filesize_test.php` covers the file size, and `check_knowledgebase` in
+phpbb-release-tools checks all but the page layout on a board.
+
+Results: 47 of 47 board checks on each of ten boards (phpBB 3.3.20 and 4.0.0-a3-dev; SQLite, MySQL, MariaDB,
+PostgreSQL and MSSQL), run from the ZIP. PHPUnit has 648 tests, with no failures on PHP 8.2 and 8.4; 57 are
+skipped without a database server. On each phpBB version 999 bad addresses caused no error and changed nothing.
+Updating from the published build, disabling, purging and enabling again were tested on SQLite, on both
+versions, before the last four fixes; those changed no migration.

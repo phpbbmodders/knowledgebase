@@ -6,8 +6,15 @@ dd.action {
 	width: 140px;
 }
 
+/* phpBB 4.0 sets its own text size in a variable; 1.3em is prosilver's size in 3.3. */
 .content {
-	font-size: 1.3em;
+	font-size: var(--ps-font-normal, 1.3em);
+}
+
+/* Paragraphs in Markdown articles, the same size as lists and plain text. */
+.content p {
+	font-size: 1em;
+	line-height: inherit;
 }
 
 .content hr {
@@ -89,6 +96,7 @@ dd.action {
 .kb_codebox code {
 	display: block;
 	max-width: 100%;
+	box-sizing: border-box;
 	overflow-x: auto;
 }
 
@@ -210,6 +218,24 @@ dd.action {
 
 .kb-status-draft {
 	background: #6c6c6c;
+}
+
+/* The explanation of the statuses on "Manage Your Articles". */
+.kb-status-legend {
+	margin-top: 8px;
+}
+
+.kb-status-legend dd {
+	margin: 2px 0 8px;
+}
+
+/* The queue: room between buttons that wrap, and the same gap above every hint. */
+.kb-index-table .button2 {
+	margin-bottom: 4px;
+}
+
+.kb-next-step {
+	margin-top: 4px;
 }
 
 /*
@@ -432,9 +458,41 @@ table.kb-index-table select {
 	margin-right: 0;
 }
 
+/*
+ * On a phone there is no room beside the title for the author block: it goes
+ * above the article at full width, and the buttons get a line of their own.
+ * In the article tables each cell is a line, so nothing limits its width, and
+ * a cell must be as tall as the buttons that float in it.
+ */
 @media (max-width: 700px) {
 	.kb-article-heading {
 		margin-right: 0;
+	}
+
+	.kb-meta {
+		float: none;
+		width: auto;
+		margin-bottom: 8px;
+	}
+
+	.kb-meta ~ .postbody .post-buttons {
+		position: static;
+		float: right;
+		max-width: none;
+		margin: 5px 0;
+	}
+
+	/* phpBB 4.0 hides these on phones and offers a menu, which only its own topic page has. */
+	.kb-meta ~ .postbody .post-buttons > li > a,
+	table.kb-index-table .post-buttons > li > a {
+		display: inline-flex;
+	}
+
+	table.kb-index-table .kb-index-author,
+	table.kb-index-table .kb-index-views {
+		max-width: none;
+		width: auto;
+		overflow: hidden;
 	}
 }
 

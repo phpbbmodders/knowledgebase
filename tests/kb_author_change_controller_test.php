@@ -14,7 +14,16 @@ class kb_author_change_controller_test extends \PHPUnit\Framework\TestCase
 	public function test_access_gates(int $user_id, bool $view, bool $permission, int $status, bool $draft_edit, int $expected): void
 	{
 		$controller = $this->controller($user_id, $view, $permission, $status, $draft_edit);
-		$this->assertSame($expected, $controller->main()->getStatusCode());
+		try
+		{
+			$status_code = $controller->main()->getStatusCode();
+		}
+		catch (\phpbb\exception\http_exception $error)
+		{
+			// phpBB shows it as a page of the board, with this status code
+			$status_code = $error->getStatusCode();
+		}
+		$this->assertSame($expected, $status_code);
 	}
 
 	public static function access_cases(): array

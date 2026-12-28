@@ -93,7 +93,7 @@
 	<tr>
 		<th>{{ lang('ARTICLES') }}</th>
 		<th class="kb-index-views">{{ lang('VIEWS') }}</th>
-		<th class="kb-index-author">{{ lang('ARTICLE_AUTHOR') }}{{ lang('COLON') }}{{ lang('ARTICLE_DATE') }}</th>
+		<th class="kb-index-author">{{ lang('ARTICLE_AUTHOR') }} / {{ lang('ARTICLE_DATE') }}</th>
 		<th class="kb-index-author"></th>
 	</tr>
 	</thead>
@@ -195,8 +195,10 @@
 		</div>
 	{% endif %}
 </div>
-<div class="stat-block permissions">
-	<h3>{{ lang('KB_PERMISSIONS') }}</h3>
-	<p>{% for rules in loops.rules %}{{ rules.RULE }}<br>{% endfor %}</p>
-</div>
+{% if loops.rules|length %}
+	<div class="stat-block permissions">
+		<h3>{{ lang('KB_PERMISSIONS') }}</h3>
+		<p>{% for rules in loops.rules %}{{ rules.RULE }}<br>{% endfor %}</p>
+	</div>
+{% endif %}
 {% INCLUDE 'overall_footer.html' %}

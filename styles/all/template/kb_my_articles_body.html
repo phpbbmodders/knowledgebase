@@ -5,7 +5,7 @@
 <div class="panel">
 	<div class="inner">
 		<p>{{ lang('KB_MANAGE_ARTICLES_EXPLAIN') }}{% if KB_MANAGE_ARTICLES_CONTACT %} {{ KB_MANAGE_ARTICLES_CONTACT }}{% endif %}</p>
-		<dl>
+		<dl class="kb-status-legend">
 			<dt><span class="kb-status-badge kb-status-new">{{ lang('KB_STATUS_NEW') }}</span></dt>
 			<dd>{{ lang('KB_STATUS_NEW_EXPLAIN') }}</dd>
 			<dt><span class="kb-status-badge kb-status-reviewed">{{ lang('KB_STATUS_REVIEWED') }}</span></dt>
@@ -61,7 +61,7 @@
 	{% endfor %}
 	{% if not loops.art_row|length %}
 		<tr class="bg1">
-			<td colspan="5">{{ lang('NO_ARTICLES') }}</td>
+			<td colspan="5">{{ lang('KB_NO_ARTICLES_TO_SHOW') }}</td>
 		</tr>
 	{% endif %}
 	</tbody>
